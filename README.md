@@ -11,7 +11,15 @@ This repository demonstrates one end-to-end data-mining project through each of 
 2. [`semma-student-performance`](semma-student-performance/) — student-performance classification using Sample, Explore, Modify, Model, and Assess.
 3. [`kdd-online-retail`](kdd-online-retail/) — transaction cleaning, customer segmentation, and association-rule discovery.
 
-Complete notebooks are in [`notebooks/`](notebooks/), Medium-style article drafts are in [`articles/`](articles/), and the recording guide is [`video_walkthrough_script.md`](video_walkthrough_script.md).
+Complete notebooks are in [`notebooks/`](notebooks/), article sources are in [`articles/`](articles/), and video scripts are in [`videos/`](videos/).
+
+## Medium articles and video walkthroughs
+
+| Methodology | Medium article | Video walkthrough |
+|---|---|---|
+| CRISP-DM — NYC taxi | [Medium](MEDIUM_CRISP_URL) · [source](articles/crisp-dm-nyc-taxi.md) | [YouTube](YOUTUBE_CRISP_URL) |
+| SEMMA — student performance | [Medium](MEDIUM_SEMMA_URL) · [source](articles/semma-student-performance.md) | [YouTube](YOUTUBE_SEMMA_URL) |
+| KDD — online retail | [Medium](MEDIUM_KDD_URL) · [source](articles/kdd-online-retail.md) | [YouTube](YOUTUBE_KDD_URL) |
 
 ## Running the notebooks
 

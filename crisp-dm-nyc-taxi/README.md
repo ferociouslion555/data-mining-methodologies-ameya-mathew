@@ -13,7 +13,7 @@ Estimate taxi trip duration from information available when an estimate is reque
 - **Evaluation:** report random versus future-month performance, segment errors, residual patterns, and limitations.
 - **Deployment:** package prediction logic as a FastAPI prototype with an explicit input schema.
 
-The prior analysis found a histogram gradient-boosting RMSLE of approximately 0.3334 on the June holdout, compared with approximately 0.4852 for linear regression. These results apply only to the declared sample and feature set; the project is not presented as production-ready.
+The executed analysis found a histogram gradient-boosting RMSLE of 0.3508 on the June holdout, compared with 0.5412 for the Ridge baseline (`artifacts/modeling/model_comparison.csv`). These results apply only to the declared sample and feature set; the project is not presented as production-ready.
 
 ## Files
 
