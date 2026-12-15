@@ -1,101 +1,94 @@
-# Video 3 — KDD: Online Retail (target length 9–10 min)
+# Video 3 — KDD: Online Retail (target length 10 min)
 
 **YouTube title:** KDD Process Walkthrough: Customer Segmentation and Market Basket Analysis on Online Retail Data | Ameya Mathew
 **Visibility:** Unlisted (or Public)
 
-**Before recording, have these open in tabs:**
-1. GitHub → `kdd-online-retail/`
-2. Colab → `notebooks/KDD_Complete.ipynb` (already run)
-3. VS Code → `kdd-online-retail/analysis/`
-4. A Python cell or terminal ready to show customer 12346 (snippet at the 7:15 mark)
+**Before recording, have these open:**
+1. Colab: `kdd-online-retail/notebooks/KDD_Online_Retail.ipynb` (*Runtime → Run all*, about 3 min)
+2. GitHub, `kdd-online-retail/` folder
 
 ---
 
-### 0:00–0:45 · Introduction
-**Screen:** GitHub, `kdd-online-retail/`.
+### 0:00–1:00 · Introduction
+**Screen:** Colab, notebook header with the nine-step mapping table.
 
-> This is the third walkthrough, on the KDD process: Knowledge Discovery in Databases, as defined by Fayyad and colleagues in 1996. KDD has five stages: Selection, Preprocessing, Transformation, Data Mining, and Interpretation and Evaluation. The idea is that data mining is only one step; the goal is knowledge.
+> This is the third walkthrough, on KDD, Knowledge Discovery in Databases, from Fayyad and colleagues in 1996. They describe nine steps, from understanding the domain to acting on the knowledge, usually condensed into five stages. Data mining is just one of them. The goal is knowledge.
 
-> The data is a year of transactions from a UK online gift retailer. There's no target to predict. I wanted to find customer segments and products that are bought together.
+**Screen:** §0 discovery goals.
 
-### 0:45–2:00 · Selection
-**Screen:** `artifacts/selection/selection_summary.csv`
+> The data is a year of transactions from a UK online gift retailer. There's no target. I want customer segments, and products bought together. Every pattern gets judged on Fayyad's criteria: valid, novel, useful, understandable.
 
-> 541,909 transaction lines, 25,900 invoices, about 4,000 products and 4,372 customers, December 2010 to December 2011.
+### 1:00–2:15 · Selection
+**Screen:** the selection summary table, then the country table and Figure 1.
 
-> Both of my goals need purchases tied to a customer. A quarter of the lines, about 135,000, have no customer ID, and that's the biggest limit on what this project can discover. There are also about 9,300 cancellation lines. At this stage I only count these problems; I don't delete anything yet.
+> 541,909 lines, about 26,000 invoices, 4,372 customers. A quarter of the lines have no customer ID, which is the biggest limit on what this project can discover. The UK is 91% of lines, and activity climbs toward Christmas. At this stage I only count problems.
 
-### 2:00–3:15 · Preprocessing
-**Screen:** VS Code, `kdd_preprocess.py`, show the four rules in order.
+### 2:15–3:15 · Preprocessing
+**Screen:** preprocessing table and the reconciliation line.
 
-> Preprocessing applies four rules in a fixed order: drop cancellations, drop missing customers, drop non-positive quantity or price, drop invalid dates. Each removed line is labelled with the first rule that caught it.
+> Four rules in a fixed order, and each line is labelled with the first rule that removes it. 73% of lines remain. The audit reconciles: of the 10,624 negative quantities, 9,288 are cancellations and the rest have no customer ID. Remember the cancellation rule. It comes back later.
 
-**Screen:** `artifacts/preprocessing_summary.csv`
+### 3:15–4:15 · Transformation
+**Screen:** RFM describe table, then Figure 2.
 
-> 397,884 lines remain, 73%. The audit reconciles back to the selection counts. For example, of the 10,600 negative quantities, 9,288 were cancellations and the rest had no customer ID.
+> Two representations. The first is RFM per customer: recency, frequency, monetary. All three are very skewed. The median customer has two orders, and the top one has 209. So I log-transform and standardize. The second is a basket matrix, invoices by the 100 most frequent products.
 
-> Keep the cancellation rule in mind. It comes back later.
+### 4:15–5:45 · Data Mining
+**Screen:** silhouette table, then the segment table with revenue shares.
 
-### 3:15–4:30 · Transformation
-**Screen:** `kdd_transform.py`, then `fig_01_rfm_distributions.png`
+> K-means for k from 2 to 6. Silhouette picks 2. Active customers: 38% of customers but 85% of revenue. Lapsed customers: one or two orders, gone for four months.
 
-> Transformation builds two representations. The first is RFM per customer: recency, which is days since the last purchase; frequency, the number of orders; and monetary, total spend. All three are heavily skewed. The median customer placed two orders, but one placed 209. So I log-transform and standardize before clustering.
+**Screen:** top rules table.
 
-> The second is a basket matrix: one row per invoice and one column for each of the 100 most frequent products, with a 1 if the invoice contains it. Limiting it to 100 products keeps the mining tractable, but it means rules for rarer products can't be found.
+> For associations, I compute support, confidence and lift for every product pair bought together at least 20 times. Top rule: a customer who buys the green Regency teacup is 18 times more likely than average to buy the pink one.
 
-### 4:30–6:15 · Data Mining
-**Screen:** `kdd_mining.py`, then `cluster_selection.csv`
+### 5:45–6:30 · Interpretation
+**Screen:** Figure 3, then scroll the rules again.
 
-> For segmentation I ran k-means for k from 2 to 6 and compared silhouette scores. k equals 2 is clearly best at 0.43.
+> Almost every strong rule is colour variants of the same line: teacups, lunch boxes, alarm clocks. That's valid, but it isn't novel. The practical value is to show and stock those lines as collections.
 
-**Screen:** `fig_02_customer_clusters.png`, then `cluster_summary.csv`
+### 6:30–8:30 · The loop back
+**Screen:** §5.1 output: top-5 customers, then customer 12346's two raw rows, then the £611,342 line.
 
-> Two segments. Cluster 1 is active customers: about 1,700 of them, buying around 8 times a year and last seen about 26 days ago. Cluster 0 is lapsed or occasional customers: about 2,700, one or two orders, last seen four months ago. Cluster 1 is 38% of customers but 85% of revenue.
+> Then I checked the top customers one by one. Customer 12346 has £77,000 of spend. But look at the raw data: he ordered 74,215 storage jars at 10:01 and cancelled at 10:17. My preprocessing dropped the cancellation but kept the order. Across the data, £611,000 of cancelled orders were still counted as spend.
 
-**Screen:** `association_rules_interpreted.csv`, top rows
+> That fails the validity test, and KDD says to go back. So I did.
 
-> For product associations I computed support, confidence and lift for every pair of products appearing together in at least 20 invoices, which gives 4,771 rules. The top rule: a customer who buys the green Regency teacup is 18 times more likely than average to buy the pink one in the same order.
+**Screen:** §6 output (16 customers excluded; 12346 net spend £0.00), then the new segment table and the cross-tab.
 
-### 6:15–7:15 · Interpretation: the rules
-> Look at the whole top of the list: teacups in different colours, Spaceboy and Dolly Girl lunch boxes, alarm clocks in green, red and pink. Almost every strong rule links variants of the same product line.
+> Second iteration: cancellations are netted against each customer's spend. Sixteen customers end up at zero or below and drop out. Then I re-cluster. And the result: still two segments, the same shares, and only 12 of 4,338 customers change segment. The structure was robust, but the individual customer values were wrong. Without running the loop, I'd only be assuming that.
 
-> That's valid, but by Fayyad's standard it isn't novel. A merchandiser already expects people to buy matching teacups. The useful reading is practical: these lines sell as collections, so show all the variants together and plan their stock together. Lift is co-occurrence, not causation, and many of these buyers are wholesalers restocking a range.
+**Screen:** rule stability table.
 
-### 7:15–8:45 · Interpretation: the loop back
-> The most important result of the project came from looking at individual customers.
+> I also checked whether the rules hold over time. All 15 top rules hold in both halves of the year. The Christmas paper chains are the most seasonal: they're bought together four times more often in autumn, but their lift drops from 28 to 5, because by then they're in so many baskets.
 
-**Screen:** Run this in Colab or a terminal from the `kdd-online-retail` folder:
-```python
-import pandas as pd
-raw = pd.read_excel('data/Online_Retail.xlsx')
-raw[raw.CustomerID == 12346][['InvoiceNo','InvoiceDate','Description','Quantity','UnitPrice']]
-```
-> Customer 12346 is in the high-value cluster with £77,000 of spending. But here's the raw data: he ordered 74,215 storage jars at 10:01 and cancelled the whole order at 10:17. My preprocessing removed the cancellation line but kept the original order. His real spend is zero.
+### 8:30–9:15 · Acting on the knowledge
+**Screen:** §7 evaluation table and action list.
 
-> Across the dataset, cancelled orders worth about £611,000, from roughly 1,600 customers, are still counted in monetary value. That's almost 7% of revenue.
+> Fayyad's last step is acting on the knowledge: use the net-spend segments, manage high-value customers as accounts, and merchandise product lines as sets.
 
-> This is the loop KDD is built around. Interpretation found an error in preprocessing. The fix is to net cancellations against each customer's spend and then rerun transformation and mining. Until that's done, the segments are provisional. The basket rules aren't affected, because a cancelled line was never a real co-purchase.
+### 9:15–10:00 · Close
+**Screen:** `reports/critique_log.md`, then the Medium article.
 
-### 8:45–9:30 · Close
-**Screen:** Medium article, evaluation table.
-
-> Compared with CRISP-DM and SEMMA, KDD puts the weight on the gap between a pattern and real knowledge. The algorithms ran without any errors. Interpretation is where I found that the top rules weren't novel and that a high-value customer had actually spent nothing. The write-up is on Medium, linked below. Thanks for watching.
+> The algorithms ran without any errors. Interpretation is what found a high-value customer who had actually spent nothing. That's the difference between a pattern and knowledge. The article is linked below. Thanks for watching.
 
 ---
 
 **YouTube description (paste):**
 ```
-The five-stage KDD process (Selection, Preprocessing, Transformation, Data Mining, Interpretation/Evaluation) on the UCI Online Retail dataset: auditable cleaning, RFM customer segmentation with k-means, pairwise association rules, and an interpretation-stage discovery that loops back to preprocessing.
+The KDD process (Fayyad et al., 1996) on the UCI Online Retail data: selection, auditable preprocessing, RFM and basket transformations, k-means segmentation, pairwise association rules, and an interpretation stage that finds a preprocessing error, loops back, and re-mines, plus a temporal stability check of the rules.
 
+Colab notebook: https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/kdd-online-retail/notebooks/KDD_Online_Retail.ipynb
 GitHub: https://github.com/ferociouslion555/data-mining-methodologies-ameya-mathew/tree/main/kdd-online-retail
 Medium article: <paste link>
 
 0:00 Introduction
-0:45 Selection
-2:00 Preprocessing
+1:00 Selection
+2:15 Preprocessing
 3:15 Transformation
-4:30 Data Mining
-6:15 Interpretation: association rules
-7:15 Interpretation: the cancellation loop
-8:45 Summary
+4:15 Data Mining
+5:45 Interpretation
+6:30 The loop back (second iteration)
+8:30 Acting on the knowledge
+9:15 Summary
 ```

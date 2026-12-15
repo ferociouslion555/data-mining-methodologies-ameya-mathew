@@ -129,6 +129,21 @@ Two observations follow from Table 1. First, gradient boosting beats the baselin
 
 The Ridge MAE of 4,882.7 seconds on the random split is not a typo. A linear model on the log scale can produce a few very large back-transformed predictions, and MAE on raw seconds is sensitive to them. The median error of 209 seconds shows that most Ridge predictions were reasonable; a handful were not.
 
+### Which features matter? An ablation
+
+The first critique round asked which features actually carry the improvement, and what happens when the destination is not known, as with a street hail. I refitted the June model with groups of features removed.
+
+| Variant | Features | June RMSLE | MAE (s) |
+|---|---:|---:|---:|
+| Full feature set | 15 | 0.3508 | 203.6 |
+| Without haversine distance | 14 | 0.3887 | 222.4 |
+| Without cyclic time encodings | 11 | 0.3521 | 204.7 |
+| Pickup-only (no destination) | 12 | **0.6720** | 418.4 |
+
+*Table 2. Feature ablation on the June holdout.*
+
+The engineered distance is worth about 0.04 RMSLE even though the raw coordinates remain. The cyclic encodings add almost nothing for a tree model, which recovers the same information from the raw hour. The last row changes the conclusion: without the destination, the model is worse than the Ridge baseline that has it. The "destination known at request time" assumption is not a detail. It decides whether this model is usable at all, and it restricts the model to booked trips.
+
 ## 5. Evaluation
 
 A single aggregate metric can hide the failures that matter most to a stakeholder. I broke the June errors down by trip length, distance, and hour.
@@ -142,11 +157,15 @@ The segment analysis surfaced three findings:
 2. **Long trips are systematically underpredicted.** For trips of 40–120 minutes, RMSLE was 0.4606 and the mean signed error was −670.3 seconds. The model tells these passengers they will arrive about 11 minutes earlier than they do. This is the most serious operational weakness, and the aggregate MAE of 203.6 seconds hides it.
 3. **Afternoon trips are hardest.** MAE peaked at about 263 seconds at 16:00 and 258 seconds at 17:00 (Figure 4, left), which is consistent with — but does not prove — the effect of rush-hour traffic, a variable the dataset does not contain.
 
+### How uncertain is an estimate?
+
+A point estimate alone does not tell a passenger how much to trust it. I built a split-conformal 80% interval: train on January–April, measure the spread of log residuals on May, and apply that spread to June predictions, so June is never used. The interval runs from 0.68× to 1.53× the estimate. On June it contains 79.9% of actual durations, which is well calibrated overall. By band, coverage falls to 57% for 1–5 minute trips and 72% for 40–120 minute trips. The interval is least reliable exactly where the point estimate is weakest.
+
 ### Returning to Business Understanding
 
 CRISP-DM's evaluation phase asks whether the model meets the *business* criteria, not just the statistical ones. The model meets the modeling criterion (it beats the baseline on future data). It does not yet meet an implicit business criterion: a passenger on a long airport run would receive a materially optimistic ETA. The honest conclusion is that this model is suitable for a prototype, and that long-trip and rush-hour behaviour must be addressed with traffic or route data before operational use.
 
-I also ran an adversarial self-review (saved as `reports/hostile_review.md`). Its main objections are that one June holdout is not evidence of year-round performance; that no prediction intervals were evaluated; that no ablation proves which feature drives the improvement; and that destination-based features restrict the model to booked trips.
+Each phase was also reviewed by an AI critic over two rounds, and every change was re-executed (`reports/critique_log.md`). The ablation and the interval above both came from the first round. Its remaining objections stand: one June holdout is not evidence of year-round performance, and the hyperparameters were set by judgement rather than by a search.
 
 ## 6. Deployment
 
@@ -170,34 +189,35 @@ POST /predict
 }
 ```
 
-I exercised the service over HTTP with FastAPI's test client. `/health` returned `model_loaded: true`. The request above, a Friday 17:00 trip from Midtown to JFK, returned 4,085 seconds (68.1 minutes). A request with `passenger_count: 0` and `pickup_hour: 25` was rejected with HTTP 422 before it reached the model. Given the long-trip underprediction found in evaluation, an airport estimate like this one should be read as a likely lower bound. A model card (`deployment/model_card.md`) states the intended use, metrics, and limitations.
+I exercised the service over HTTP with FastAPI's test client. `/health` returned `model_loaded: true`. The request above, a Friday 17:00 trip from Midtown to JFK, returned 4,169 seconds (69.5 minutes). A request with `passenger_count: 0` and `pickup_hour: 25` was rejected with HTTP 422 before it reached the model. Given the long-trip underprediction found in evaluation, an airport estimate like this one should be read as a likely lower bound. A model card (`deployment/model_card.md`) states the intended use, metrics, and limitations.
 
-One practical lesson: a pickled scikit-learn model is tied to the library version that produced it. The committed `model.joblib` would not load under a newer scikit-learn, so the deployment instructions regenerate the artifact with `train_model.py` instead of trusting the binary. A production pipeline would pin library versions and store them in the model card.
+One practical lesson: a pickled scikit-learn model is tied to the library version that produced it. My first `model.joblib` would not load under a newer scikit-learn, and newer versions also shift tree-model results in the fourth decimal place. The project now pins `scikit-learn<1.8` in `requirements.txt` and stores the version inside the model bundle. The deployment phase also includes a monitoring plan with explicit triggers: weekly RMSLE above 0.40, mean signed error on trips over 40 minutes below −900 s, input drift on distance and hour, and interval coverage below 75%.
 
 The service is labelled a *prototype*. A systematic malformed-input test suite, load and latency tests, monitoring for drift, a security review, and a rollback procedure are all required before it could serve real passengers. Listing these gaps is part of the deployment phase, not an admission that it was skipped.
 
 ## What CRISP-DM Changed About This Project
 
-Three decisions in this project came directly from the methodology rather than from modeling instinct:
+Four decisions in this project came directly from the methodology rather than from modeling instinct:
 
 - **The chronological split** came from the business statement that the model predicts future trips. Without that statement, the random-split score of 0.3419 would have been reported.
 - **The leakage allowlist** came from defining what is known *at request time*. That definition removed `dropoff_datetime` before any model had a chance to exploit it.
 - **The long-trip finding** came from evaluating against stakeholders rather than against a leaderboard. A passenger on a 60-minute trip does not experience the average error.
+- **The destination dependency** came from testing an assumption that Business Understanding had written down. Without the ablation, the model would have looked suitable for any taxi request.
 
 CRISP-DM is sometimes criticized as documentation overhead. In this project the documentation was where the important decisions were made.
 
 ## Reproduce It
 
+The complete project runs in one notebook: [open it in Colab](https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/crisp-dm-nyc-taxi/notebooks/CRISP_DM_NYC_Taxi.ipynb) and choose *Runtime → Run all*. It takes about two minutes. To run the API locally:
+
 ```bash
 git clone https://github.com/ferociouslion555/data-mining-methodologies-ameya-mathew.git
 cd data-mining-methodologies-ameya-mathew
 pip install -r requirements.txt
-cd crisp-dm-nyc-taxi/analysis
-python data_understanding.py && python data_preparation.py && python modeling.py && python evaluation.py
-cd ../deployment && python train_model.py && uvicorn app:app --reload
+cd crisp-dm-nyc-taxi/deployment
+python train_model.py
+uvicorn app:app --reload    # then open http://127.0.0.1:8000/docs
 ```
-
-The complete Colab notebook is `notebooks/CRISP_DM_Complete.ipynb`.
 
 *Video walkthrough: [YouTube link]*
 

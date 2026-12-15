@@ -149,25 +149,42 @@ The order was placed at 10:01 on January 18, 2011, and cancelled at 10:17 the sa
 
 This is not an isolated case. Across the dataset, cancellation lines with a customer ID total **−£611,342** in value across **1,589 customers**. That amount is still counted in monetary value, equal to 6.9% of retained revenue. Dropping cancellations was a defensible rule for basket mining, where a cancelled line is not a co-purchase. For RFM, the correct treatment is to *net* each cancellation against the customer's spend.
 
-This is exactly the iteration the KDD process is designed for. The revision is to change preprocessing so that, for RFM, cancellations are netted at customer level, then re-run Transformation and Mining. The segmentation reported above should be read as provisional until that loop is completed. The association rules are not affected.
+This is exactly the iteration the KDD process is designed for, so I ran it.
+
+### The second iteration
+
+I revised preprocessing for the customer table. Cancellation lines that carry a customer ID are kept as negative revenue, monetary value becomes net spend, and frequency and recency count only purchase invoices. The basket matrix is unchanged, because a cancelled line is not a co-purchase. Sixteen customers with zero or negative net spend drop out, including customer 12346. I then re-ran Transformation and Mining.
+
+| Segment | Customers | Mean net spend (£) | Revenue share |
+|---|---:|---:|---:|
+| Active / high-value | 1,658 (38.4%) | 4,232 | 84.4% |
+| Lapsed / occasional | 2,664 (61.6%) | 487 | 15.6% |
+
+*Table 6. Segments after netting cancellations.*
+
+The result is reassuring and still instructive. Silhouette again picks k = 2 (0.432), the shares barely move, and only **12 of 4,338 customers change segment**. The segment structure was robust. The customer-level numbers were not: net revenue across segmented customers is £8.31 million, not £8.91 million, and a customer-value report built on the first iteration would have ranked a £0 customer among the top accounts. Without running the loop, the robustness of the segments would have been an assumption.
+
+### Do the rules hold over time?
+
+I re-measured the top 15 rules separately on December 2010–August 2011 and on September–December 2011. All 15 keep a lift of at least 5 in both periods. The design-variant rules (teacups, lunch boxes, alarm clocks) are the most stable. The Christmas paper-chain kits are the most seasonal: in the autumn they appear together in four times as many invoices, but their lift falls from 28 to 5, because before Christmas so many baskets contain them that their co-occurrence is no longer surprising.
 
 ### Evaluation against the discovery objective
 
 | Criterion | Segments | Rules |
 |---|---|---|
-| Valid | Yes, with the cancellation correction pending | Yes, for co-occurrence within the top 100 products |
+| Valid | Yes, after netting cancellations | Yes, for co-occurrence within the top 100 products |
 | Novel | Low — confirms a known concentration pattern | Low — mostly same-line variants |
 | Potentially useful | Yes — clear retention vs. win-back split | Yes — collection merchandising and joint stock planning |
 | Understandable | Yes — four numbers per segment | Yes — named products with lift |
-| Stable over time | Not tested | Not tested |
+| Stable over time | Not tested across periods | Yes — all top-15 rules hold in both halves of the year |
 
-*Table 6. Evaluation of discovered patterns against Fayyad et al.'s criteria.*
+*Table 7. Evaluation of discovered patterns against Fayyad et al.'s criteria.*
 
-Temporal stability is the main open question. A natural next step is to mine rules on the first nine months and check whether they persist in the last three, and to compare segment membership across quarters.
+The remaining open question is whether segment membership is stable from quarter to quarter.
 
 ## What KDD Emphasizes
 
-Compared with CRISP-DM and SEMMA, KDD places the most weight on the gap between a pattern and *knowledge*. A pattern is only knowledge once it has been interpreted against domain context and its validity checked. In this project, the mining algorithms ran without error and produced a clean silhouette score and high lift values. Interpretation was what exposed the cancellation problem, and it is also what showed that the top rules were less novel than their lift values suggest.
+Compared with CRISP-DM and SEMMA, KDD places the most weight on the gap between a pattern and *knowledge*. A pattern is only knowledge once it has been interpreted against domain context and its validity checked. In this project, the mining algorithms ran without error and produced a clean silhouette score and high lift values. Interpretation was what exposed the cancellation problem, and it is also what showed that the top rules were less novel than their lift values suggest. Completing the loop showed something a single pass cannot: which conclusions survive a correction (the segments) and which do not (the customer values).
 
 ## Reproduce It
 
@@ -179,7 +196,7 @@ cd kdd-online-retail/analysis
 python kdd_selection.py && python kdd_preprocess.py && python kdd_transform.py && python kdd_mining.py && python kdd_interpret.py
 ```
 
-The complete Colab notebook is `notebooks/KDD_Complete.ipynb`.
+The complete analysis, including the second iteration and the stability check, is in one notebook: [open it in Colab](https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/kdd-online-retail/notebooks/KDD_Online_Retail.ipynb) and choose *Runtime → Run all*.
 
 *Video walkthrough: [YouTube link]*
 

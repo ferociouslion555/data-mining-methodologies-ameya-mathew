@@ -1,9 +1,11 @@
-# Dataset placement
+# Data: NYC Taxi Trip Duration (200,000-trip sample)
 
-Place the downloaded NYC Taxi Trip Duration CSV in this directory using the filename:
+| Item | Detail |
+|---|---|
+| File | `NYC_sample_200k.csv` (26.8 MB, committed) |
+| Source | Kaggle competition *New York City Taxi Trip Duration*, `train.csv`: https://www.kaggle.com/c/nyc-taxi-trip-duration |
+| Underlying data | 2016 NYC Yellow Cab trip records, NYC Taxi and Limousine Commission |
+| Sample | 200,000 trips drawn from the competition training set; pickups 2016-01-01 to 2016-06-30 |
+| Columns | `id`, `vendor_id`, `pickup_datetime`, `dropoff_datetime`, `passenger_count`, `pickup_longitude`, `pickup_latitude`, `dropoff_longitude`, `dropoff_latitude`, `store_and_fwd_flag`, `trip_duration` (target, seconds) |
 
-```text
-NYC_sample_200k.csv
-```
-
-The dataset is not committed to GitHub because it is large. Do not rename columns or edit the raw file. Any cleaning must happen in the notebook and must produce an exclusion audit.
+The raw file must not be edited. All cleaning happens in the notebook and is recorded row by row in `artifacts/data_preparation/exclusion_audit.csv`.

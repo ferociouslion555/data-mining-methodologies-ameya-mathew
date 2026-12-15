@@ -98,7 +98,18 @@ I trained three models on the same split and the same 56 transformed features:
 
 The baseline row in Table 3 is the most instructive. A model that has learned nothing reaches 67.1% accuracy and an F1 of 0.803, higher than the F1 of either trained model. Accuracy and pass-class F1 reward a model for agreeing with the majority. Balanced accuracy and ROC-AUC do not, and on those metrics the baseline sits at chance (0.500).
 
-The random forest is the best of the three on balanced accuracy and ROC-AUC. Its improvement over the baseline is real but modest: 0.598 balanced accuracy and 0.652 ROC-AUC. Logistic regression has *lower* plain accuracy than the baseline, yet it identifies 12 of the 26 not-pass students (recall 0.46, derived from its precision and recall in Table 3), while the random forest identifies 9. Which model is "best" depends on which column of Table 3 one decides to read. Stage 5 makes that choice explicit.
+On the test set, the random forest leads on balanced accuracy (0.598) and ROC-AUC (0.652). Logistic regression has *lower* plain accuracy than the baseline, yet it identifies 12 of the 26 not-pass students, while the random forest identifies 9.
+
+A 79-student test set is a noisy referee, so I also ran stratified 5-fold cross-validation inside the 316 training students.
+
+| Model | CV balanced accuracy | CV ROC-AUC |
+|---|---:|---:|
+| Logistic regression | **0.662 ± 0.059** | 0.689 ± 0.052 |
+| Random forest | 0.590 ± 0.017 | 0.682 ± 0.058 |
+
+*Table 4. Five-fold cross-validation on the training set (mean ± SD).*
+
+Cross-validation reverses the ranking on balanced accuracy and puts the two models level on ROC-AUC. The random forest's test-set lead is within the noise of 79 students. Among the logistic-regression coefficients, past failures has by far the largest effect, consistent with Stage 2.
 
 ## Stage 5 — Assess
 
@@ -107,13 +118,6 @@ For an early-warning system, the class that matters is "not pass". Figure 3 show
 ![Figure 3](https://raw.githubusercontent.com/ferociouslion555/data-mining-methodologies-ameya-mathew/main/semma-student-performance/artifacts/assess/fig_03_confusion_matrix.png)
 *Figure 3. Random-forest confusion matrix on the 79-student test set.*
 
-| Class | Precision | Recall | F1 | Support |
-|---|---:|---:|---:|---:|
-| Not pass | 0.53 | **0.35** | 0.42 | 26 |
-| Pass | 0.73 | 0.85 | 0.78 | 53 |
-
-*Table 4. Per-class performance of the random forest.*
-
 Of the 26 students who did not pass, the model flagged 9 and missed 17. Its recall on the class it exists to find is 0.35. The headline accuracy of 68.4% comes almost entirely from correctly predicting students who were going to pass anyway.
 
 Whether this is acceptable depends on a cost judgment that SEMMA does not make:
@@ -121,18 +125,35 @@ Whether this is acceptable depends on a cost judgment that SEMMA does not make:
 - A **false negative** (an at-risk student who is not flagged) means a student does not receive support they needed.
 - A **false positive** (a student flagged unnecessarily) costs tutor time and may stigmatize the student.
 
-If missed students are the greater cost, which seems likely for a support program, the decision threshold should be lowered to trade precision for not-pass recall. Logistic regression's higher not-pass recall makes the same point from another direction. That threshold is a policy choice and needs input from educators, so this project reports the trade-off without choosing a point on it.
+SAS Enterprise Miner handles this trade-off with a Cutoff node. Reading the best cut-off off the test set would leak test information into the choice. I therefore fixed a rule in advance: catch at least 60% of at-risk students in out-of-fold predictions on the *training* set, then maximize precision. The rule selected **logistic regression with a cut-off of P(pass) < 0.55**. On the untouched test set, it flags 34 of 79 students and catches 12 of the 26 at-risk students (recall 0.46, precision 0.35). This is below the 0.63 recall seen in cross-validation, which again shows how far results move on a small test set. The rule itself is a policy choice. An educator who weighs missed students more heavily could pick a higher cut-off from the same table.
+
+### How certain is any of this?
+
+I resampled the 79 test students 2,000 times. The 95% bootstrap interval for balanced accuracy is 0.45–0.67 for logistic regression and 0.49–0.70 for the random forest. Both include 0.5, and the interval for their difference (−0.05 to 0.12) includes zero. On the test set alone, neither model is reliably better than chance or than the other. Cross-validation, with four times as many evaluation cases, gives the clearer signal in favour of logistic regression.
+
+### Who does the model miss?
+
+The predictors include sex and home-address type, so I compared recall on at-risk students across groups.
+
+| Operating point | At-risk girls flagged | At-risk boys flagged |
+|---|---:|---:|
+| Random forest, cut-off 0.50 | 4 of 17 (0.24) | 5 of 9 (0.56) |
+| Logistic regression, cut-off 0.55 | 6 of 17 (0.35) | 6 of 9 (0.67) |
+
+*Table 5. Recall on at-risk students by sex (test set).*
+
+Both models miss at-risk girls far more often than at-risk boys. The chosen model actually flags girls *more* often overall (49% against 34%), so the disparity is in *which* students get flagged, not how many. A similar gap appears between urban and rural students. The groups are small, but the direction is consistent, and it is the finding I would most want checked on the larger Portuguese-course table before anyone used this model.
 
 ### Limitations
 
-- **Small test set.** With 79 students, one additional correct prediction moves accuracy by 1.3 points. The differences between models in Table 3 are within the range that a different random seed could change. Rerunning the identical script under scikit-learn 1.9.1 moved the random forest to 0.627 balanced accuracy and 12 of 26 not-pass students detected. The code and split were unchanged; only the library version differed. The results in this article are the committed artifacts, and the project's `requirements.txt` should pin library versions so the numbers reproduce exactly.
+- **Small test set.** With 79 students, one additional correct prediction moves accuracy by 1.3 points. Even the library version matters: under scikit-learn 1.9, the identical random-forest code detects 12 rather than 9 at-risk students. The project pins `scikit-learn<1.8` so that the numbers here reproduce exactly.
 - **No external validation.** The data comes from two schools in one country in one period; there is no evidence the model transfers elsewhere.
-- **Fairness was not evaluated.** The predictors include sex, address type, and parental education. Before any real use, error rates must be compared across these groups.
+- **Subgroups are small.** The disparity in Table 5 rests on 26 at-risk test students and needs confirmation on more data.
 - **Appropriate use.** This model must not be used for admissions, discipline, or automatic labeling of students. At most it could prompt a human advisor to start a conversation.
 
 ## SEMMA in Retrospect
 
-SEMMA's stage boundaries prevented two errors in this project. The Sample stage fixed the target and split before exploration, so the pass threshold could not be adjusted after seeing results. The Modify stage turned "don't use G2" from a good intention into a written schema enforced by a pipeline.
+SEMMA's stage boundaries prevented two errors in this project, and its Assess stage caught a third. The Sample stage fixed the target and split before exploration, so the pass threshold could not be adjusted after seeing results. The Modify stage turned "don't use G2" from a good intention into a written schema enforced by a pipeline. The Assess stage, with its cut-off and model-comparison steps, showed that "random forest is best" did not survive cross-validation, a confidence interval, or a look at who the model misses. The original version of this analysis stopped before those checks; an AI critic (`reports/critique_log.md`) asked for them.
 
 SEMMA's gap was just as clear. It has no stage that asks *what the prediction will be used for*. The exclusion of `G1` and `G2` and the focus on not-pass recall both came from a use-case argument that the methodology does not formally require. On this dataset, a strict SEMMA run with no use-case framing would most likely have kept `G2` and reported high accuracy. Compared with the CRISP-DM project in this series, the lesson is that SEMMA is a strong analytical core, and it needs business framing added around it.
 
@@ -146,7 +167,7 @@ cd semma-student-performance/analysis
 python semma_sample.py && python semma_explore.py && python semma_modify.py && python semma_model.py && python semma_assess.py
 ```
 
-The complete Colab notebook is `notebooks/SEMMA_Complete.ipynb`.
+The complete analysis, including cross-validation, cut-off selection, bootstrap intervals, and subgroup checks, is in one notebook: [open it in Colab](https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/semma-student-performance/notebooks/SEMMA_Student_Performance.ipynb) and choose *Runtime → Run all*.
 
 *Video walkthrough: [YouTube link]*
 

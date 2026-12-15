@@ -1,44 +1,70 @@
-# Data Mining Methodologies Assignment
+# Data Mining Methodologies: CRISP-DM, SEMMA, and KDD
 
-**Student:** Ameya Mathew  
+**Student:** Ameya Mathew
 **SJSU ID:** 019110936
+**Course:** CMPE 255 Data Mining, Fall 2026
 
-This repository demonstrates one end-to-end data-mining project through each of three methodologies: CRISP-DM, SEMMA, and KDD. Each project uses a different dataset and contains a reproducible notebook, methodology report, critical review, and deployment or demonstration artifact.
+This repository carries out one complete data-mining project with each of three methodologies, on three different data sets. Each project has its own folder containing the data, an executable Colab notebook, the analysis scripts, all generated artifacts, a detailed report, and a critique-and-revision log.
 
 ## Projects
 
-1. [`crisp-dm-nyc-taxi`](crisp-dm-nyc-taxi/) — NYC taxi trip-duration regression and FastAPI deployment prototype.
-2. [`semma-student-performance`](semma-student-performance/) — student-performance classification using Sample, Explore, Modify, Model, and Assess.
-3. [`kdd-online-retail`](kdd-online-retail/) — transaction cleaning, customer segmentation, and association-rule discovery.
+| Methodology | Project folder | Data set | Task | Notebook |
+|---|---|---|---|---|
+| CRISP-DM | [`crisp-dm-nyc-taxi/`](crisp-dm-nyc-taxi/) | NYC Taxi Trip Duration (Kaggle) | Trip-duration regression + FastAPI deployment | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/crisp-dm-nyc-taxi/notebooks/CRISP_DM_NYC_Taxi.ipynb) |
+| SEMMA | [`semma-student-performance/`](semma-student-performance/) | UCI Student Performance | At-risk student classification | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/semma-student-performance/notebooks/SEMMA_Student_Performance.ipynb) |
+| KDD | [`kdd-online-retail/`](kdd-online-retail/) | UCI Online Retail | Customer segmentation + association rules | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/kdd-online-retail/notebooks/KDD_Online_Retail.ipynb) |
 
-Complete notebooks are in [`notebooks/`](notebooks/), article sources are in [`articles/`](articles/), and video scripts are in [`videos/`](videos/).
+Each project folder has the same layout:
+
+```text
+<project>/
+├── data/         raw data set + README with source and citation
+├── notebooks/    complete, executed Colab notebook (every phase, with outputs)
+├── analysis/     the same steps as standalone Python scripts
+├── artifacts/    tables and figures written by each phase
+├── reports/      detailed methodology report + critique_log.md
+└── deployment/   (CRISP-DM only) model, FastAPI service, model card
+```
+
+## Key results
+
+| Project | Headline result | Most important finding |
+|---|---|---|
+| CRISP-DM | June-holdout RMSLE 0.351 vs. 0.541 for the Ridge baseline | Trips over 40 min are underpredicted by about 11 min; without the destination, the model is worse than the baseline |
+| SEMMA | Best cross-validated balanced accuracy 0.662 (logistic regression) without in-course grades | At-risk female students are flagged far less often than male students |
+| KDD | Two segments: 38% of customers produce about 85% of revenue; product-line rules with lift 10–18 | Cancelled orders had been counted as spend; the second iteration corrected customer values, and the segments proved robust |
 
 ## Medium articles and video walkthroughs
 
 | Methodology | Medium article | Video walkthrough |
 |---|---|---|
-| CRISP-DM — NYC taxi | [Medium](MEDIUM_CRISP_URL) · [source](articles/crisp-dm-nyc-taxi.md) | [YouTube](YOUTUBE_CRISP_URL) |
-| SEMMA — student performance | [Medium](MEDIUM_SEMMA_URL) · [source](articles/semma-student-performance.md) | [YouTube](YOUTUBE_SEMMA_URL) |
-| KDD — online retail | [Medium](MEDIUM_KDD_URL) · [source](articles/kdd-online-retail.md) | [YouTube](YOUTUBE_KDD_URL) |
+| CRISP-DM | [Medium](MEDIUM_CRISP_URL) · [source](articles/crisp-dm-nyc-taxi.md) | [YouTube](YOUTUBE_CRISP_URL) |
+| SEMMA | [Medium](MEDIUM_SEMMA_URL) · [source](articles/semma-student-performance.md) | [YouTube](YOUTUBE_SEMMA_URL) |
+| KDD | [Medium](MEDIUM_KDD_URL) · [source](articles/kdd-online-retail.md) | [YouTube](YOUTUBE_KDD_URL) |
+
+The methodology comparison is in [`comparison/README.md`](comparison/README.md).
 
 ## Running the notebooks
 
-The notebooks are designed for Google Colab. Open the notebook and choose **Open in Colab**, or run locally with Python 3.11 and the packages in `requirements.txt`.
+**Colab:** click a badge above, then *Runtime → Run all*. The first cell clones this repository (the data sets are included) and installs the pinned scikit-learn version.
 
-Each notebook downloads or explains the required dataset. Dataset files are intentionally not committed when their licenses or size make redistribution inappropriate.
+**Locally:**
+
+```bash
+git clone https://github.com/ferociouslion555/data-mining-methodologies-ameya-mathew.git
+cd data-mining-methodologies-ameya-mathew
+python -m venv .venv
+.venv\Scripts\activate          # Windows;  on macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+jupyter notebook
+```
+
+`requirements.txt` pins `scikit-learn<1.8`, the range that reproduces the reported numbers exactly.
 
 ## AI-assisted development and verification
 
-Generative AI was used for brainstorming, code drafting, and adversarial critique. Code was reviewed manually, leakage controls were checked, metrics were recomputed, and claims were limited to the evidence actually generated. The critique logs in each project record unsupported claims and remaining limitations.
-
-## Methodology comparison
-
-| Methodology | Main emphasis | Project output |
-|---|---|---|
-| CRISP-DM | Business-to-deployment lifecycle | ETA regression and API prototype |
-| SEMMA | SAS-style analytical modeling cycle | Student-performance classifier |
-| KDD | Knowledge discovery from prepared data | Segments and retail rules |
+The brief required generative AI to be used as a critic. Each project's `reports/critique_log.md` records the critic prompt (with the persona specified in the brief), two rounds of findings per phase, and what was changed in response. Every finding that led to a change was implemented in the notebook and re-executed. Generative AI was also used for drafting code and text. All code was run and checked, and all reported numbers come from the executed notebooks.
 
 ## Submission website
 
-The repository landing page is [`index.html`](index.html). Enable GitHub Pages from **Settings → Pages → Deploy from branch → main** and submit the resulting website URL.
+The landing page is [`index.html`](index.html), served by GitHub Pages at https://ferociouslion555.github.io/data-mining-methodologies-ameya-mathew/.

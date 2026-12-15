@@ -14,7 +14,7 @@ df = pd.read_csv(DATA)
 df['pickup_datetime'] = pd.to_datetime(df['pickup_datetime'])
 df = df[df['trip_duration'].between(60, 7200) & df['passenger_count'].between(1, 8)].copy()
 df['pickup_hour'] = df['pickup_datetime'].dt.hour
-df['pickup_weekday'] = df['pickup_datetime'].dt.weekday
+df['pickup_weekday'] = df['pickup_datetime'].dt.day_of_week
 df['pickup_month'] = df['pickup_datetime'].dt.month
 df['hour_sin'] = np.sin(2*np.pi*df['pickup_hour']/24); df['hour_cos'] = np.cos(2*np.pi*df['pickup_hour']/24)
 df['weekday_sin'] = np.sin(2*np.pi*df['pickup_weekday']/7); df['weekday_cos'] = np.cos(2*np.pi*df['pickup_weekday']/7)

@@ -1,15 +1,34 @@
-# SEMMA: Student Performance Classification
+# SEMMA: Early Identification of Students at Risk
 
-Dataset: UCI Student Performance dataset. The goal is to classify whether a student reaches a defined final-grade threshold using demographic, school, and study variables.
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/semma-student-performance/notebooks/SEMMA_Student_Performance.ipynb)
 
-The notebook follows the SEMMA cycle:
+**Objective.** Flag students at risk of not passing mathematics early in the course, without using in-course grades. **Data.** UCI Student Performance, Mathematics table: 395 students, 33 variables ([`data/README.md`](data/README.md)).
 
-1. **Sample:** obtain and create reproducible train/test partitions.
-2. **Explore:** inspect distributions, missingness, class balance, and relationships.
-3. **Modify:** encode categorical fields, scale numeric values where needed, and define the target before modeling.
-4. **Model:** compare a baseline classifier with tree-based modeling.
-5. **Assess:** report accuracy, balanced accuracy, precision, recall, F1, ROC-AUC, confusion matrix, and subgroup checks.
+## Stages and outputs
 
-The target definition and threshold are documented in the notebook to avoid using the final grade as both target and predictor.
+| SEMMA stage | Enterprise Miner equivalent | What was done | Evidence |
+|---|---|---|---|
+| Sample | Data Partition | Target `pass = G3 ≥ 10` fixed first; stratified 80/20 split | `artifacts/sample/` |
+| Explore | StatExplore, MultiPlot | Data dictionary, class profile, correlations, categorical pass rates | `artifacts/explore/` |
+| Modify | Drop, Transform Variables | G1/G2/G3 excluded; scaling and one-hot encoding fitted on training rows only | `artifacts/modify/` |
+| Model | Regression, Decision Tree | Majority baseline, logistic regression, random forest; 5-fold CV | `artifacts/model/` |
+| Assess | Model Comparison, Cutoff | Confusion matrix, ROC, cut-off chosen on training data, bootstrap intervals, subgroup errors | `artifacts/assess/` |
 
-The executed Sample phase uses the UCI Mathematics course table (`student-mat.csv`), containing 395 rows and 33 source variables. The target is `pass = 1` when `G3 >= 10`, producing 265 passing and 130 non-passing records. A seeded stratified 80/20 split creates 316 training and 79 test rows, with a 0.6709 pass rate in both partitions.
+## Results
+
+| Model | Test balanced acc. | CV balanced acc. | Test ROC-AUC |
+|---|---:|---:|---:|
+| Majority baseline | 0.500 | 0.500 | 0.500 |
+| Logistic regression | 0.561 | **0.662 ± 0.059** | 0.595 |
+| Random forest | **0.598** | 0.590 ± 0.017 | **0.652** |
+
+The two trained models cannot be distinguished on the 79-student test set (the bootstrap interval for the difference includes zero). The preferred configuration, chosen on training data, is logistic regression at cut-off P(pass) < 0.55. On the test set it catches 12 of 26 at-risk students. Both models miss at-risk girls more often than at-risk boys, which must be examined before any use.
+
+## Files
+
+| Path | Content |
+|---|---|
+| `notebooks/SEMMA_Student_Performance.ipynb` | Complete executed notebook |
+| `reports/SEMMA_Report.md` | Detailed report |
+| `reports/critique_log.md` | AI critique, two rounds per stage, and the revisions made |
+| `analysis/*.py` | Stage scripts |

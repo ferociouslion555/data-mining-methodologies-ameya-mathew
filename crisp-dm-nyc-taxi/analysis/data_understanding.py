@@ -11,6 +11,7 @@ OUT = ROOT / "artifacts" / "data_understanding"
 OUT.mkdir(parents=True, exist_ok=True)
 
 df = pd.read_csv(DATA)
+SOURCE_COLUMNS = df.shape[1]
 df["pickup_datetime"] = pd.to_datetime(df["pickup_datetime"], errors="coerce")
 df["dropoff_datetime"] = pd.to_datetime(df["dropoff_datetime"], errors="coerce")
 df["pickup_hour"] = df["pickup_datetime"].dt.hour
@@ -19,7 +20,7 @@ df["pickup_month"] = df["pickup_datetime"].dt.month
 
 quality = pd.DataFrame({
     "rows": [len(df)],
-    "columns": [len(df.columns)],
+    "columns": [SOURCE_COLUMNS],
     "missing_cells": [int(df.isna().sum().sum())],
     "duplicate_rows": [int(df.duplicated().sum())],
     "duplicate_ids": [int(df["id"].duplicated().sum())],

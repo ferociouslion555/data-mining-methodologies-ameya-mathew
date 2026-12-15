@@ -12,7 +12,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 ROOT = Path(__file__).resolve().parents[1]
 df = pd.read_csv(ROOT / 'data' / 'student-mat.csv', sep=';')
 df['pass'] = (df['G3'] >= 10).astype(int)
-excluded = ['G1', 'G2', 'G3', 'pass', 'Unnamed: 0']
+excluded = ['G1', 'G2', 'G3', 'pass']
 features = [c for c in df.columns if c not in excluded]
 numeric = [c for c in features if pd.api.types.is_numeric_dtype(df[c])]
 categorical = [c for c in features if c not in numeric]

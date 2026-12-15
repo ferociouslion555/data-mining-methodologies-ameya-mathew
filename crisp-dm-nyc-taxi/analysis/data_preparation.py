@@ -43,7 +43,7 @@ def haversine_km(lon1, lat1, lon2, lat2):
     return 2 * r * np.arcsin(np.sqrt(a))
 
 clean["pickup_hour"] = clean["pickup_datetime"].dt.hour
-clean["pickup_weekday"] = clean["pickup_datetime"].dt.weekday
+clean["pickup_weekday"] = clean["pickup_datetime"].dt.day_of_week
 clean["pickup_month"] = clean["pickup_datetime"].dt.month
 clean["hour_sin"] = np.sin(2 * np.pi * clean["pickup_hour"] / 24)
 clean["hour_cos"] = np.cos(2 * np.pi * clean["pickup_hour"] / 24)

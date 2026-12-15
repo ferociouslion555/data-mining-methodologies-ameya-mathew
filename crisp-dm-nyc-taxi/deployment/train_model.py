@@ -1,6 +1,7 @@
 """Train and save the declared CRISP-DM candidate model."""
 from pathlib import Path
 import joblib
+import sklearn
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
@@ -10,7 +11,7 @@ df = pd.read_csv(ROOT / 'data' / 'NYC_sample_200k.csv')
 df['pickup_datetime'] = pd.to_datetime(df['pickup_datetime'])
 df = df[df['trip_duration'].between(60, 7200) & df['passenger_count'].between(1, 8)].copy()
 df['pickup_hour'] = df['pickup_datetime'].dt.hour
-df['pickup_weekday'] = df['pickup_datetime'].dt.weekday
+df['pickup_weekday'] = df['pickup_datetime'].dt.day_of_week
 df['pickup_month'] = df['pickup_datetime'].dt.month
 df['hour_sin'] = np.sin(2*np.pi*df['pickup_hour']/24); df['hour_cos'] = np.cos(2*np.pi*df['pickup_hour']/24)
 df['weekday_sin'] = np.sin(2*np.pi*df['pickup_weekday']/7); df['weekday_cos'] = np.cos(2*np.pi*df['pickup_weekday']/7)
@@ -23,5 +24,6 @@ train = df[df['pickup_datetime'] < pd.Timestamp('2016-06-01')]
 model = HistGradientBoostingRegressor(max_iter=250, learning_rate=.08, max_leaf_nodes=31, l2_regularization=1.0, random_state=42)
 model.fit(train[features], np.log1p(train['trip_duration']))
 out = ROOT / 'deployment' / 'model.joblib'
-joblib.dump({'model': model, 'features': features, 'target_transform': 'log1p'}, out)
+joblib.dump({'model': model, 'features': features, 'target_transform': 'log1p',
+             'trained_on': '2016-01-01 to 2016-05-31', 'scikit_learn': sklearn.__version__}, out)
 print(f'saved {out}')

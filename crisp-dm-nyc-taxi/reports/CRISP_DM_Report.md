@@ -1,121 +1,228 @@
 # CRISP-DM Report: NYC Taxi Trip Duration
 
-Student: Ameya Mathew  
+Student: Ameya Mathew
 SJSU ID: 019110936
+Course: CMPE 255 Data Mining, Fall 2026
 
-## Project definition
+Executable version: [`notebooks/CRISP_DM_NYC_Taxi.ipynb`](../notebooks/CRISP_DM_NYC_Taxi.ipynb) · Critique and revision history: [`critique_log.md`](critique_log.md) · Adversarial review: [`hostile_review.md`](hostile_review.md)
 
-This project applies the complete CRISP-DM lifecycle to a taxi-trip-duration prediction problem. The work is organized around a real operational question rather than only a model-fitting exercise: can a taxi platform estimate trip duration accurately enough to support passenger expectations and dispatch planning?
+## Summary
 
-## Business understanding
+This report follows one project through all six phases of the Cross-Industry Standard Process for Data Mining (CRISP-DM) and covers each of the phases' generic tasks. The business problem is estimating taxi trip duration at request time. On a chronological holdout (train January–May 2016, test June 2016), a histogram gradient-boosting model reached a root mean squared logarithmic error (RMSLE) of 0.3508, against 0.5412 for a Ridge baseline. Evaluation by stakeholder segment found that trips of 40–120 minutes are underpredicted by about 11 minutes on average. An ablation showed that the model depends heavily on knowing the destination. The model is deployed as a FastAPI prototype with a documented input contract, an 80% prediction interval, and a monitoring plan. It is not recommended for production until the long-trip bias is addressed.
 
-### Business problem
+Table 1 maps each generic task to the section that addresses it.
 
-Taxi passengers and dispatch operators need an estimate of how long a trip will take. Underestimates create missed expectations and planning errors; overestimates reduce confidence and can distort capacity planning. The proposed analytical solution predicts trip duration in seconds from trip information available when the estimate is requested.
+| Phase | Generic tasks | Section |
+|---|---|---|
+| Business Understanding | Determine business objectives · Assess situation · Determine data-mining goals · Produce project plan | §1.1–1.4 |
+| Data Understanding | Collect initial data · Describe data · Explore data · Verify data quality | §2.1–2.4 |
+| Data Preparation | Select data · Clean data · Construct data · Integrate data · Format data | §3.1–3.5 |
+| Modeling | Select modeling technique · Generate test design · Build model · Assess model | §4.1–4.4 |
+| Evaluation | Evaluate results · Review process · Determine next steps | §5.1–5.3 |
+| Deployment | Plan deployment · Plan monitoring and maintenance · Produce final report · Review project | §6.1–6.4 |
 
-### Stakeholders and decisions
+*Table 1. CRISP-DM generic tasks and where they are addressed.*
+
+## 1. Business Understanding
+
+### 1.1 Determine business objectives
+
+**Background.** A taxi or ride-hailing service shows an estimated trip duration before or at pickup. Passengers use it to decide whether a trip is acceptable, and dispatchers use it to compare vehicles and plan capacity. An underestimate breaks a promise to the passenger; an overestimate makes the service appear slow and distorts capacity plans.
+
+**Business objective.** Give passengers and dispatchers a trip-duration estimate that is accurate enough to plan around, using only information available when the estimate is requested.
 
 | Stakeholder | Decision supported | Required output |
 |---|---|---|
-| Passenger | Whether the expected arrival time is acceptable | ETA in minutes/seconds |
-| Dispatcher | Which vehicle or service option to prioritize | Comparable trip-duration estimate |
-| Operations analyst | Whether model performance is improving | Time- and segment-level error report |
-| Model owner | Whether to deploy or retrain | Evaluation, drift, and limitation evidence |
+| Passenger | Whether the expected arrival time is acceptable | ETA in minutes |
+| Dispatcher | Which vehicle or service option to prioritize | Comparable duration estimates |
+| Operations analyst | Whether estimate quality is improving | Time- and segment-level error report |
+| Model owner | Whether to deploy, retrain, or roll back | Evaluation, drift, and limitation evidence |
 
-### Data-mining objective
+*Table 2. Stakeholders and the decisions the model supports.*
 
-Build and evaluate a supervised regression model that predicts `trip_duration` using pickup time, passenger count, and valid spatial or trip-context features. The model must exclude any feature that is only known after the trip has ended, especially `dropoff_datetime` and the target itself.
+**Business success criteria.** (i) Estimates are better than a simple, explainable baseline on trips from a later period than the training data. (ii) No stakeholder group suffers a large systematic bias hidden by the aggregate metric. (iii) The service has a documented and validated input contract.
 
-### Success criteria
+### 1.2 Assess situation
+
+**Inventory of resources.** The data is a 200,000-trip sample of the Kaggle *NYC Taxi Trip Duration* training set, covering January–June 2016. The software is Python with pandas, scikit-learn, matplotlib and seaborn, FastAPI, and joblib. Compute is a Google Colab CPU runtime or a laptop; no GPU is needed. Personnel is one analyst. Generative AI was used as a reviewer (see `critique_log.md`), and every result it influenced was re-executed.
+
+**Requirements, assumptions, and constraints.** Predictors must be known when the estimate is requested. The destination is assumed to be known at request time, which holds for app bookings but not for street hails; §4.4 tests how much the model depends on this assumption. The sample is assumed to represent the period it covers and no other. No traffic, weather, road-closure, or event data is available.
+
+**Risks and contingencies.**
+
+| Risk | Contingency |
+|---|---|
+| Target leakage through `dropoff_datetime` | Explicit predictor allowlist with an automated overlap assertion (§3.5) |
+| Optimistic random-split validation | Chronological Jan–May → June holdout as the primary protocol (§4.2) |
+| Erroneous GPS or meter records | Auditable exclusion rules with per-row reasons (§3.2) |
+| Aggregate metric hides subgroup failure | Segment evaluation by hour, distance, and duration (§5.1) |
+| Pickled model breaks across library versions | Version pin in `requirements.txt`; library version stored in the model bundle (§6.1) |
+
+*Table 3. Risks and contingencies.*
+
+**Terminology.** *RMSLE* is the root mean squared logarithmic error, which penalizes relative error. *MAE* is the mean absolute error in seconds. *Haversine distance* is the great-circle distance between pickup and drop-off. A *chronological holdout* trains on earlier months and tests on a later one. *Leakage* is the use of information at training time that would not exist at prediction time.
+
+**Costs and benefits.** The data has no cost information, so a monetary analysis is not possible. Qualitatively, an underestimate is treated as costlier than an overestimate of the same size, because a missed ETA damages trust more than a conservative one. This asymmetry is why signed error is reported alongside absolute error.
+
+### 1.3 Determine data-mining goals
+
+The data-mining goal is supervised regression: predict `trip_duration` in seconds from request-time features. The data-mining success criteria are listed in Table 4.
 
 | Dimension | Criterion |
 |---|---|
-| Modeling | Beat a transparent linear-regression baseline on a held-out future period |
-| Primary metric | Minimize RMSLE because proportional ETA error matters more than raw error alone |
-| Operational metric | Report MAE and median absolute error in seconds/minutes |
-| Generalization | Compare random validation with chronological future-month validation |
-| Trustworthiness | Report data-quality exclusions, leakage checks, segment errors, and unsupported claims |
-| Deployment | Provide a reproducible prediction contract and model card; do not claim production readiness without integration testing |
+| Primary metric | RMSLE on the June holdout, lower than the Ridge baseline |
+| Operational metrics | MAE and median absolute error in seconds |
+| Generalization | Report both random and chronological splits; the chronological result is the headline |
+| Subgroup behaviour | RMSLE and mean signed error by hour, distance band, and duration band |
+| Uncertainty | An empirical prediction interval with measured June coverage |
 
-### Constraints and risks
+*Table 4. Data-mining success criteria, fixed before modeling.*
 
-- A historical sample may not represent current taxi operations.
-- Coordinates may contain defaults, outliers, or collection errors.
-- Destination-based features are valid only when the destination is known before prediction.
-- Random splits can be optimistic when recurring locations and time patterns appear in both partitions.
-- The dataset does not contain all important causes of duration, such as traffic, weather, road closures, and events.
-- A point prediction without an uncertainty interval is incomplete for operational use.
+### 1.4 Produce project plan
 
-### Project plan
+The plan proceeds through Data Understanding (quality report, Figures 1–3), Data Preparation (exclusion audit, features, leakage check), Modeling (two models under two protocols, plus ablation), Evaluation (segments, intervals, criteria check, process review), and Deployment (model artifact, tested API, monitoring plan). As the initial assessment of techniques, Ridge regression was chosen as a transparent linear baseline. Histogram gradient boosting was chosen because it captures non-linear interactions between distance, time, and location, trains quickly on 200,000 rows, and needs no scaling. Both models are fitted on `log1p(trip_duration)`, which aligns the training loss with the RMSLE objective.
 
-The next phases inspect the source data, define and audit cleaning rules, build leakage-safe features, compare baseline models, evaluate future-month and segment performance, and package a limited deployment prototype. Every claim in the final report is restricted to the data and experiments actually executed.
+## 2. Data Understanding
 
-## Data understanding
+### 2.1 Collect initial data
 
-### Dataset and variables
+The file `data/NYC_sample_200k.csv` contains 200,000 trips and 11 columns: trip ID, vendor ID, pickup and drop-off timestamps, passenger count, pickup and drop-off coordinates, a store-and-forward flag, and `trip_duration`. It loaded without errors, and every timestamp parsed. No other sources were integrated.
 
-The project uses the NYC Taxi Trip Duration dataset. The analytical table contains a trip identifier, vendor identifier, pickup timestamp, drop-off timestamp, passenger count, pickup coordinates, drop-off coordinates, and the target trip duration in seconds. Each row represents one completed trip.
+### 2.2 Describe data
 
-### Initial questions
+Pickups range from 1 January to 30 June 2016. Duration ranges from 1 s to 86,390 s, with a median of 663 s (11.05 min) and a mean of 954 s (15.90 min). Passenger counts range from 0 to 6. `dropoff_datetime` was classified as target-derived at this stage: subtracting the pickup time from it gives the target exactly.
 
-1. Are timestamps parseable and within the expected study period?
-2. Is the target heavily skewed or dominated by implausible extremes?
-3. Are passenger counts, coordinates, and durations within defensible ranges?
-4. Do trip duration and trip volume vary by hour, weekday, and month?
-5. Are pickup and drop-off points concentrated in plausible NYC operating areas?
-6. Which apparent patterns could be collection artifacts rather than useful predictive signal?
+### 2.3 Explore data
 
-### Required exploratory evidence
+Figure 1 (`artifacts/data_understanding/fig_01_duration_distribution.png`) shows a heavy right tail on the raw scale and a near-symmetric distribution on the log scale. This motivated the log target and RMSLE. Figure 2 (`fig_02_hourly_patterns.png`) shows trip volume lowest around 05:00, and median duration lowest around 06:00 and highest in mid-afternoon. Figure 3 (`fig_03_spatial_density.png`) shows Manhattan and a separate cluster at JFK airport, which suggested that the distance between pickup and drop-off would be the strongest engineered feature. All three figures are descriptive and do not establish causes.
 
-The notebook should produce a data dictionary, row and column counts, missing-value counts, duplicate counts, summary statistics, a target histogram with a log-scale comparison, hourly and weekday summaries, coordinate-density plots, and an outlier audit. Each plot must state whether it is descriptive only or motivates a preparation decision.
+### 2.4 Verify data quality
 
-### Findings from the executed analysis
+| Check | Result |
+|---|---|
+| Missing cells, duplicate rows, duplicate IDs, unparseable timestamps | 0, 0, 0, 0 |
+| Trips under 60 s | 1,162 |
+| Trips of 2 h or more | 311 |
+| Trips of 80,000 s or more (≈ 24 h, meters left running) | 256 |
+| Zero-passenger trips | 10 |
+| Pickups outside the NYC display window | 26 |
 
-The executed data-understanding script found 200,000 rows and 11 raw columns. After adding analysis-only time fields, the working table had 14 columns. There were no missing cells, duplicate rows, duplicate trip IDs, or invalid pickup/drop-off timestamps. The data covers January 1 through June 30, 2016. The target had a minimum of 1 second, a median of 663 seconds (11.05 minutes), a mean of 954.27 seconds (15.90 minutes), and a maximum of 86,390 seconds.
+*Table 5. Data quality report.*
 
-Quality flags found 311 trips at or above two hours, 256 trips at or above 80,000 seconds, 10 records with zero passengers, and 26 pickup coordinates outside the broad display window of longitude -74.30 to -73.65 and latitude 40.45 to 40.95. These records are not automatically declared erroneous. They are retained in the audit and handled through explicit preparation rules and sensitivity checks. The target is strongly right-skewed, so a log-scale target view and RMSLE are appropriate. The hourly and spatial plots motivate time and distance features, but they are descriptive and do not prove causation.
+The structural checks pass; the domain checks identify probable non-trips. They are documented here, and the decisions about them are made in Data Preparation.
 
-### Data-understanding decision
+## 3. Data Preparation
 
-The next phase will preserve an audit of every excluded or flagged row. The model-development population will be defined by documented rules before model comparison, and sensitivity checks will be used where a rule could materially change the result.
+### 3.1 Select data
 
-## Data preparation
+The modeling population is trips of 60–7,200 s with 1–8 passengers, valid timestamps, and finite coordinates. These rules define the population the model is responsible for. They do not claim that every excluded record is impossible. All columns except the target-derived `dropoff_datetime` were retained as candidate predictors.
 
-The preparation script parses timestamps, validates duration and passenger-count domains, checks coordinate finiteness, calculates haversine distance, encodes cyclic hour and weekday variables, and keeps the raw target separate from the predictor allowlist. The cleaning decisions are recorded row by row in `artifacts/data_preparation/exclusion_audit.csv`.
+### 3.2 Clean data
 
-The fixed development rules retained durations from 60 through 7,200 seconds, passenger counts from 1 through 8, valid timestamps, and finite coordinates. These rules excluded 1,473 records for duration and 4 records for passenger count, leaving 198,523 of 200,000 rows. The rules are population restrictions selected before model comparison; they are not claims that every excluded record is impossible in the real world.
+The rules are applied in a fixed order, and the first failing rule is recorded for each row in `artifacts/data_preparation/exclusion_audit.csv`, together with four quality flags. 1,473 rows were excluded for duration and 4 for passenger count, leaving 198,523 rows (99.26%).
 
-The engineered features include haversine distance, hour/month/weekday, and cyclic sine/cosine representations. `dropoff_datetime`, `trip_duration`, and `log_trip_duration` are explicitly excluded from predictors. The generated predictor allowlist has no overlap with the target or target-derived fields, providing a direct leakage check.
+### 3.3 Construct data
 
-Large derived tables are local evidence artifacts and are not required to be committed to GitHub. The script is the reproducible source for regenerating them from the raw CSV.
+The derived attributes are haversine distance; pickup hour, weekday, and month; and sine/cosine encodings of hour and weekday. The rank correlation between haversine distance and duration is 0.793.
 
-## Modeling
+### 3.4 Integrate data
 
-The modeling script compares a scaled Ridge regression baseline with `HistGradientBoostingRegressor`. Both models predict `log1p(trip_duration)` and predictions are transformed back with `expm1` and clipped at zero before scoring. The same fixed feature allowlist and random seed are used for both models.
+Not required: the project uses a single source table. Weather and traffic integration is listed as future work (§5.3).
 
-The random split uses 80% training and 20% testing. The temporal split trains on January through May and evaluates on June. The temporal split is the more realistic primary protocol because the intended use is future trip estimation.
+### 3.5 Format data
 
-The executed comparison produced the following results:
+The store-and-forward flag is encoded as 0/1, and the target is modeled as `log1p(trip_duration)`. A 15-field predictor allowlist is written to `predictor_allowlist.csv`. An assertion stops the notebook if the allowlist ever overlaps with `trip_duration`, `log_trip_duration`, or `dropoff_datetime`. The recorded overlap is `none`.
 
-| Model | Split | RMSLE | MAE seconds | Median absolute error seconds |
+## 4. Modeling
+
+### 4.1 Select modeling technique
+
+Ridge regression (α = 1.0, standardized inputs) serves as the baseline, and histogram gradient boosting (250 iterations, learning rate 0.08, 31 leaves, L2 = 1.0) as the candidate. Both predict the log target; predictions are back-transformed with `expm1` and clipped at zero.
+
+### 4.2 Generate test design
+
+The test design has two protocols. A random 80/20 split (158,818 / 39,705 rows) is reported for comparison. A chronological split, training on January–May (166,632 rows) and testing on June (31,891 rows), is primary, because the business use is predicting future trips. June was never used for tuning or interval calibration.
+
+### 4.3 Build model
+
+| Model | Split | RMSLE | MAE (s) | Median AE (s) |
 |---|---|---:|---:|---:|
 | Ridge | Random 80/20 | 0.5385 | 4,882.7 | 209.4 |
-| Histogram gradient boosting | Random 80/20 | 0.3419 | 187.9 | 119.9 |
-| Ridge | January–May → June | 0.5412 | 397.1 | 219.6 |
-| Histogram gradient boosting | January–May → June | 0.3508 | 203.6 | 127.7 |
+| Gradient boosting | Random 80/20 | 0.3419 | 187.9 | 119.9 |
+| Ridge | Jan–May → June | 0.5412 | 397.1 | 219.6 |
+| Gradient boosting | Jan–May → June | **0.3508** | **203.6** | **127.7** |
 
-The boosting model is the selected candidate because it outperforms the baseline under both protocols. The June result is weaker than the random result, which is consistent with random-split optimism and is why the future-month result is reported separately.
+*Table 6. Model comparison (`artifacts/modeling/model_comparison.csv`).*
 
-## Evaluation
+### 4.4 Assess model
 
-The selected gradient-boosting model was refit on January–May and evaluated on the June holdout. Overall performance was RMSLE 0.3508, MAE 203.6 seconds, and median absolute error 127.7 seconds. Segment analysis shows that performance is not uniform. The model had its largest RMSLE for 1–5 minute trips (0.4958) and 40–120 minute trips (0.4606). It also underpredicted the longest trips: the mean signed error for the 40–120 minute band was -670.3 seconds. Hour-level MAE was highest around 16:00–17:00, reaching about 262.8 and 257.8 seconds respectively.
+Gradient boosting beats the baseline under both protocols. Its June RMSLE is higher than its random-split RMSLE (0.3508 against 0.3419), which reflects the optimism of random splits. The Ridge MAE of 4,883 s on the random split is caused by a few extreme back-transformed predictions; its median error of 209 s shows that most of its predictions are reasonable.
 
-Distance segments show lower RMSLE for longer trips but larger absolute errors in seconds. This illustrates why both proportional and operational metrics are needed. The segment results are diagnostic, not evidence of causation or fairness. They identify where the model should not be trusted without additional data and validation.
+An ablation (`artifacts/modeling/ablation_june.csv`) refits the June model with groups of features removed.
 
-The generated June residual table and segment metrics are saved under `artifacts/evaluation/`, along with a residual plot. The final conclusion is narrow: on this cleaned sample and declared feature set, histogram gradient boosting outperformed the Ridge baseline under both random and chronological evaluation, but substantial segment errors remain.
+| Variant | Features | June RMSLE | MAE (s) |
+|---|---:|---:|---:|
+| Full feature set | 15 | 0.3508 | 203.6 |
+| Without haversine distance | 14 | 0.3887 | 222.4 |
+| Without cyclic time encodings | 11 | 0.3521 | 204.7 |
+| Pickup-only (no destination) | 12 | 0.6720 | 418.4 |
 
-## Deployment
+*Table 7. Feature ablation on the June holdout.*
 
-The candidate model was serialized to `deployment/model.joblib` with its feature allowlist and `log1p` target-transform declaration. `deployment/app.py` defines `/health` and `/predict`, validates request fields with Pydantic, reconstructs the same engineered features, and returns an estimated duration in seconds and minutes. Direct model loading and prediction were verified locally with a representative request, producing a prediction of approximately 1,046 seconds (17.44 minutes).
+Haversine distance carries a measurable share of the improvement. The cyclic encodings add almost nothing for a tree model. Without the destination, the model is worse than the Ridge baseline that has it. The model is therefore valid only where the destination is known at request time.
 
-The FastAPI HTTP integration was not executed in this environment because the FastAPI package was unavailable. Therefore the service is documented as a deployment prototype, not as a verified production service. HTTP integration, malformed-input tests, load tests, latency measurements, monitoring, security review, model rollback, and current-data validation remain required before operational use.
+## 5. Evaluation
+
+### 5.1 Evaluate results
+
+**Segment errors.** Short trips (1–5 min) have the highest relative error (RMSLE 0.496). Trips of 40–120 min have RMSLE 0.461 and a mean signed error of −670 s: these passengers are told they will arrive about 11 minutes earlier than they do. Hourly MAE peaks at 16:00–17:00, at about 263 s and 258 s (Figure 4, `artifacts/evaluation/fig_04_evaluation_segments.png`).
+
+**Prediction interval.** A split-conformal interval was built by training on January–April and calibrating log residuals on May. The resulting 80% interval spans 0.68× to 1.53× the point estimate. On June it contains 79.9% of trips overall, but only 57.1% of 1–5 min trips and 72.3% of 40–120 min trips (`interval_coverage_june.csv`).
+
+**Assessment against success criteria.**
+
+| Criterion | Result | Met? |
+|---|---|---|
+| Beat the Ridge baseline on a later period | 0.3508 vs. 0.5412 | Yes |
+| Random and chronological splits reported | 0.3419 vs. 0.3508 | Yes |
+| No large hidden subgroup bias | 40–120 min trips underpredicted by ≈ 11 min | **No** |
+| Uncertainty reported | 79.9% coverage overall; under-covers short and long trips | Partly |
+| Validated input contract | Pydantic schema; HTTP 422 on invalid input (§6.1) | Yes |
+
+*Table 8. Assessment of the model against the business and data-mining success criteria.*
+
+### 5.2 Review process
+
+The success criteria were fixed before modeling, June was isolated from tuning and calibration, the leakage rule is enforced in code, and every exclusion is traceable. Hyperparameters were set by judgement rather than by a validation search, only one holdout month exists, and the long-trip bias was found during evaluation rather than anticipated during Business Understanding. No external covariates, borough-level analysis, or cost-weighted loss was attempted.
+
+### 5.3 Determine next steps
+
+Production deployment is rejected because the long-trip bias violates a business criterion. Deployment as a documented prototype with an interval is accepted. The recommended next iteration adds traffic and route data, trains a quantile or asymmetric loss for long trips, and calibrates intervals per duration band. Any street-hail use requires a separate pickup-only model.
+
+## 6. Deployment
+
+### 6.1 Plan deployment
+
+`deployment/train_model.py` (and §6 of the notebook) trains the selected model on January–May and saves `deployment/model.joblib`. The bundle contains the model, the feature allowlist, the target transform, the training period, and the scikit-learn version. `deployment/app.py` is a FastAPI service with `GET /health` and `POST /predict`. A Pydantic schema validates every field, and the service rebuilds the haversine and cyclic features with the training formulas. The service was tested over HTTP with FastAPI's `TestClient`. `/health` returned `model_loaded: true`. A Friday 17:00 trip from Midtown to JFK returned 4,169 s (69.5 min), and a short Midtown trip returned 605 s (10.1 min). A request with zero passengers and hour 25 was rejected with HTTP 422. Because of the long-trip bias, the airport estimate should be read as a likely lower bound.
+
+### 6.2 Plan monitoring and maintenance
+
+| Monitor | Trigger | Action |
+|---|---|---|
+| Weekly RMSLE on completed trips | > 0.40 | Investigate; retrain on the latest five months |
+| Mean signed error, trips > 40 min | < −900 s | Escalate; consider quantile loss |
+| Population stability index on `haversine_km`, `pickup_hour` | > 0.2 | Check upstream data; retrain if confirmed |
+| Weekly 80% interval coverage | < 0.75 | Recalibrate on the latest month |
+| HTTP 422 rate | > 1% | Review client contract |
+
+*Table 9. Monitoring plan.*
+
+Maintenance consists of monthly retraining on a rolling five-month window, keeping the previous `model.joblib` for rollback. Load testing, authentication, and security review are still required before production use.
+
+### 6.3 Produce final report
+
+The final deliverables are this report, the executable notebook, the artifacts under `artifacts/`, the model card (`deployment/model_card.md`), a Medium article (`articles/crisp-dm-nyc-taxi.md` in the repository root), and a video walkthrough.
+
+### 6.4 Review project
+
+The chronological split, the leakage rule, and the segment evaluation all followed from statements made in Business Understanding. The most important finding was a weakness, the long-trip bias, and it appeared only when evaluation was organized around stakeholders. The ablation showed that an unstated product assumption, a known destination, is essential to the model's accuracy. Finally, a serialized model depends on its library version, so version pinning belongs to deployment rather than being an afterthought.

@@ -18,5 +18,6 @@
   ],
   "random_seed": 42,
   "target": "log1p(trip_duration)",
-  "temporal_cutoff": "2016-06-01"
+  "temporal_cutoff": "2016-06-01",
+  "scikit_learn": "1.7.2"
 }

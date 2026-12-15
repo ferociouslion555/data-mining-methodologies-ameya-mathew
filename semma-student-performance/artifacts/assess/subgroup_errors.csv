@@ -1,0 +1,9 @@
+operating_point,attribute,group,students,at_risk_students,at_risk_flagged,not_pass_recall,flag_rate
+"random forest, cut-off 0.50",sex,F,47,17,4,0.23529411764705882,0.2127659574468085
+"random forest, cut-off 0.50",sex,M,32,9,5,0.5555555555555556,0.21875
+"random forest, cut-off 0.50",address,R,13,5,3,0.6,0.3076923076923077
+"random forest, cut-off 0.50",address,U,66,21,6,0.2857142857142857,0.19696969696969696
+"logistic regression, cut-off 0.55 (chosen)",sex,F,47,17,6,0.35294117647058826,0.48936170212765956
+"logistic regression, cut-off 0.55 (chosen)",sex,M,32,9,6,0.6666666666666666,0.34375
+"logistic regression, cut-off 0.55 (chosen)",address,R,13,5,4,0.8,0.6153846153846154
+"logistic regression, cut-off 0.55 (chosen)",address,U,66,21,8,0.38095238095238093,0.3939393939393939

@@ -1,140 +1,113 @@
-# Video 1 — CRISP-DM: NYC Taxi Trip Duration (target length 9–10 min)
+# Video 1 — CRISP-DM: NYC Taxi Trip Duration (target length 10–11 min)
 
 **YouTube title:** CRISP-DM End-to-End: NYC Taxi Trip Duration, from Business Question to FastAPI | Ameya Mathew
 **Visibility:** Unlisted (or Public)
 
-**Before recording, have these open in tabs:**
-1. GitHub repo → `crisp-dm-nyc-taxi/`
-2. Colab → `notebooks/CRISP_DM_Complete.ipynb` (already run, outputs visible)
-3. VS Code → `crisp-dm-nyc-taxi/` folder
-4. Terminal in `crisp-dm-nyc-taxi/deployment` with the model trained (`python train_model.py`)
-5. Browser tab ready for `http://127.0.0.1:8000/docs`
+**Before recording, have these open:**
+1. Colab: `crisp-dm-nyc-taxi/notebooks/CRISP_DM_NYC_Taxi.ipynb` (click the badge in the repo README → *Runtime → Run all*, and wait until it finishes, about 2 min)
+2. GitHub repo, `crisp-dm-nyc-taxi/` folder
+3. *(Optional, for the live API demo)* a terminal in `crisp-dm-nyc-taxi\deployment` with `python train_model.py` already run
 
-Narration is written to be spoken. Read it naturally and do not memorize it word for word.
+The narration is written to be spoken. Read it naturally rather than word for word.
 
 ---
 
-### 0:00–0:40 · Introduction
-**Screen:** GitHub repo root, README visible.
+### 0:00–0:45 · Introduction
+**Screen:** GitHub, repo README (the project table with three Colab badges).
 
-> Hi, I'm Ameya Mathew, a data science master's student at San José State. This is the first of three walkthroughs for my data mining methodologies project. In this one I apply CRISP-DM, all six phases, to predicting New York taxi trip duration, and I finish with a working prediction API. I'll show the code, the artifacts each phase produces, and the places where the model falls short.
+> Hi, I'm Ameya Mathew, a data science master's student at San José State. This is the first of three walkthroughs for my data mining methodologies project. Here I take one project through all six phases of CRISP-DM, predicting New York taxi trip duration, and I finish with a tested prediction API.
 
-**Action:** Click into `crisp-dm-nyc-taxi/`. Briefly show the folder layout: `analysis/`, `artifacts/`, `reports/`, `deployment/`, `notebooks/`.
+**Action:** Open `crisp-dm-nyc-taxi/` and point at the folders: `data`, `notebooks`, `analysis`, `artifacts`, `reports`, `deployment`.
 
-> Each CRISP-DM phase has its own script in `analysis` and writes its evidence into a matching folder in `artifacts`, so every number I mention can be traced to a file.
+> Everything for this project lives in this folder: the data, the notebook, every artifact each phase writes, the report, and a critique log. I'll work through the notebook in Colab.
 
-### 0:40–2:00 · Phase 1: Business Understanding
-**Screen:** `reports/CRISP_DM_Report.md`, scroll to the stakeholder table and success-criteria table.
+### 0:45–2:15 · Phase 1: Business Understanding
+**Screen:** Colab. Show the contents table at the top, then scroll through §1.
 
-> I started with the business question rather than the data. A passenger wants an ETA; a dispatcher wants comparable estimates; a model owner has to decide whether to deploy. The prediction has to use only what's known *when the estimate is requested*. That one sentence drives most of the decisions later.
+> The notebook is organized by CRISP-DM's generic tasks; each phase opens with a table of them. Business Understanding has four: business objectives, situation assessment, data-mining goals, and a project plan.
 
-> I fixed the success criteria before training anything. The primary metric is RMSLE, because a five-minute error on a ten-minute trip is worse than on an hour-long trip. The model has to beat a linear baseline on a *future* month, not just on a random split.
+> The objective is an ETA that passengers and dispatchers can plan around, using only what's known *when the estimate is requested*. In the situation assessment, I list resources, assumptions, and risks, and each risk has a contingency. One assumption matters a lot later: that the destination is known at request time.
 
-**Point at:** the risks list (no traffic/weather data; destination known only for booked trips).
+**Point at:** the data-mining success criteria table.
 
-### 2:00–3:30 · Phase 2: Data Understanding
-**Screen:** Colab, Data Understanding section. Scroll to the quality summary output.
+> I fixed the success criteria before training anything: RMSLE on a *future* month, segment errors, and a prediction interval.
 
-> Two hundred thousand trips, January to June 2016. Structurally it's clean: no missing values, no duplicates. But the domain checks show problems: 256 trips of around 24 hours, which are almost certainly meters left running, ten trips with zero passengers, and 26 pickups outside New York.
+### 2:15–3:45 · Phase 2: Data Understanding
+**Screen:** §2.1–2.2: run output with 200,000 rows; the schema table with the `role` column.
 
-**Screen:** `fig_01_duration_distribution.png`
+> Two hundred thousand trips, January to June 2016. In the schema I've marked drop-off time as target-derived: drop-off minus pickup *is* the target, so it can never be a predictor.
 
-> The mean is 15.9 minutes but the median is 11. On a raw scale everything sits in one bar; on a log scale it's roughly bell-shaped. That's why I model log duration and score with RMSLE.
+**Screen:** Figure 1, then Figure 2, then Figure 3.
 
-**Screen:** `fig_02_hourly_patterns.png`, then `fig_03_spatial_density.png`
+> Duration has a long right tail; on a log scale it's close to symmetric, which is why I use RMSLE. Volume and duration follow the day. And the map shows Manhattan plus a cluster at JFK, which points to distance as the key feature.
 
-> Trip volume and median duration follow the day. And the coordinates show Manhattan plus a separate cluster out at JFK, which tells me distance between pickup and drop-off is going to matter.
+**Screen:** §2.4 quality tables.
 
-> At this stage I only recorded the problems. Nothing has been deleted yet.
+> The structural checks are clean. The domain checks find 256 trips of about 24 hours, which look like meters left running. At this stage I only record them.
 
-### 3:30–5:00 · Phase 3: Data Preparation
-**Screen:** VS Code, `analysis/data_preparation.py`. Highlight the filter rules.
+### 3:45–5:00 · Phase 3: Data Preparation
+**Screen:** §3.1–3.2 output (`retained 198,523 of 200,000`).
 
-> Here are the population rules: durations from one minute to two hours, one to eight passengers, valid timestamps and coordinates. That keeps 198,523 rows, which is 99.3%.
+> Population rules: one minute to two hours, one to eight passengers. That keeps 99.3% of rows, and every row's reason is saved in an audit file.
 
-**Screen:** `artifacts/data_preparation/exclusion_audit.csv` in GitHub.
+**Screen:** §3.3 (Spearman 0.793), then §3.5 the `assert` line.
 
-> Every row is listed here with the reason it was kept or excluded, so anyone can check exactly what I removed.
+> Distance correlates 0.79 with duration. And this is the leakage check. It's an `assert`, so if a target column ever gets into the feature list, the notebook stops.
 
-**Screen:** Back to code, show the haversine and sine/cosine feature lines.
+### 5:00–6:45 · Phase 4: Modeling
+**Screen:** §4.3 comparison table.
 
-> The main engineered feature is haversine distance. The hour and weekday are cyclic-encoded so that 11 p.m. and midnight end up next to each other.
+> Ridge as the baseline and gradient boosting as the candidate, each tested two ways. Boosting wins both. On June it reaches RMSLE 0.351 against 0.541. It's a bit worse on June than on a random split, which is the optimism random splits give you.
 
-**Screen:** `predictor_allowlist.csv` and `preparation_summary.csv` showing `predictor_target_overlap,none`.
+**Screen:** §4.5 ablation table.
 
-> This is the leakage check. Drop-off time minus pickup time *is* the target, so drop-off time can never be a predictor. The script writes an explicit allowlist and verifies there's no overlap with the target.
+> My AI critic asked which features actually matter, so I ran an ablation. Distance is worth about 0.04. The cyclic time features add almost nothing. But look at the last row: without the destination, RMSLE is 0.67, *worse than the baseline*. So the model only works for booked trips. The assumption from Phase 1 decides whether it's usable at all.
 
-### 5:00–6:15 · Phase 4: Modeling
-**Screen:** `analysis/modeling.py`, show the two models and the two split definitions.
+### 6:45–8:30 · Phase 5: Evaluation
+**Screen:** §5.1 duration-band table; point at the `40-120 min` row. Then Figure 4.
 
-> I compared Ridge regression as a transparent baseline with histogram gradient boosting. Both predict log duration with the same features and the same seed. I evaluated each two ways: a random 80/20 split, and training on January through May and testing on June.
+> The average error hides the important failure. For trips over 40 minutes, the model underpredicts by about 11 minutes on average. Error also peaks at 4 and 5 p.m.
 
-**Screen:** `artifacts/modeling/model_comparison.csv`
+**Screen:** §5.1 interval coverage table.
 
-> Gradient boosting wins under both protocols. On June it reaches RMSLE 0.351 and a median error of about two minutes. It's worse on June than on the random split, 0.351 against 0.342. That gap is the optimism you get from random splits, and it's why I report June.
+> I added an 80% prediction interval, calibrated on May so June stays untouched. Overall it covers 79.9%, which is right on target, but only 57% for very short trips and 72% for long ones.
 
-### 6:15–7:45 · Phase 5: Evaluation
-**Screen:** `fig_04_evaluation_segments.png`
+**Screen:** the criteria table with Met / Partly / No.
 
-> The average error hides things, so I broke it down. Error peaks around 4 and 5 p.m., which is consistent with rush hour, though the data has no traffic information to confirm that.
+> Here's the check against my Phase 1 criteria. It beats the baseline, yes. No hidden subgroup bias, no. So the decision in §5.3 is to deploy as a prototype only, not to production.
 
-**Screen:** `segment_metrics.csv`, highlight the `40-120 min` row.
+### 8:30–10:15 · Phase 6: Deployment
+**Screen:** §6.1 save cell, then the HTTP test output.
 
-> This row matters most. For trips over 40 minutes, the model underpredicts by about eleven minutes on average. Someone going to the airport gets an ETA that's too optimistic.
+> The model is saved together with its feature list and the scikit-learn version. Then I test the FastAPI service with real HTTP requests. Health is OK. Midtown to JFK on a Friday at 5 p.m. comes back as about 69 minutes, which given the long-trip bias is a lower bound. And invalid input, zero passengers or hour 25, gets rejected with a 422.
 
-**Screen:** `reports/hostile_review.md`
+**Optional live demo:** in the terminal run `uvicorn app:app --reload`, open `http://127.0.0.1:8000/docs`, and execute `/predict` with the JFK example.
 
-> I also had the work critiqued adversarially. The main objections were: one holdout month, no prediction intervals, no ablation, and destination features that only work for booked trips. So the conclusion is that the model beats the baseline and is fine for a prototype, but it isn't ready for real dispatch.
+**Screen:** §6.2 monitoring table.
 
-### 7:45–9:30 · Phase 6: Deployment (live demo)
-**Screen:** VS Code, `deployment/app.py`. Show the Pydantic schema, then the `/predict` function.
+> Deployment also means a monitoring plan: what to watch, the trigger, and the action. Weekly RMSLE, long-trip bias, input drift, interval coverage.
 
-> For deployment, the trained model is saved together with its feature list. The FastAPI app validates the input and rebuilds the features with the same formulas used in training.
+### 10:15–11:00 · Close
+**Screen:** `reports/critique_log.md` on GitHub, briefly; then the Medium article.
 
-**Screen:** Terminal. Run:
-```bash
-uvicorn app:app --reload
-```
-**Screen:** Browser → `http://127.0.0.1:8000/docs`. Expand `GET /health` → Execute.
-
-> Health check: the model is loaded.
-
-**Action:** Expand `POST /predict` → Try it out → paste:
-```json
-{"pickup_latitude": 40.7614, "pickup_longitude": -73.9776,
- "dropoff_latitude": 40.6413, "dropoff_longitude": -73.7781,
- "passenger_count": 1, "pickup_hour": 17, "pickup_weekday": 4, "pickup_month": 6}
-```
-> This is Midtown to JFK on a Friday at 5 p.m. The model says about 68 minutes. Since we know it underpredicts long trips, I'd treat this as a lower bound.
-
-**Action:** Change `passenger_count` to `0` and `pickup_hour` to `25` → Execute → show the 422 response.
-
-> Invalid input gets rejected before it ever reaches the model.
-
-**Screen:** `deployment/model_card.md`
-
-> The model card lists the intended use and the limitations. Load testing, monitoring and rollback would all still be needed before production.
-
-### 9:30–10:00 · Close
-**Screen:** Medium article (or repo README).
-
-> So: CRISP-DM made me write down who the prediction is for, and that decided the validation split, the leakage rule and the most important finding. The full write-up is on Medium, linked below, and all the code is on GitHub. Thanks for watching.
+> Every phase went through two rounds of AI critique, and the log records what changed. CRISP-DM made me write down who the prediction is for, and that decided the validation split, the leakage rule, the ablation, and the most important finding. The full write-up is on Medium, linked below. Thanks for watching.
 
 ---
 
 **YouTube description (paste):**
 ```
-End-to-end CRISP-DM project on 200,000 NYC taxi trips: business understanding, data understanding, auditable data preparation, leakage-safe modeling (Ridge vs. histogram gradient boosting), segment-level evaluation, and a FastAPI deployment prototype.
+CRISP-DM end to end on 200,000 NYC taxi trips: business understanding, data understanding, auditable data preparation, leakage-safe modeling (Ridge vs. histogram gradient boosting), feature ablation, segment-level evaluation with prediction intervals, and a FastAPI deployment tested over HTTP.
 
+Colab notebook: https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/crisp-dm-nyc-taxi/notebooks/CRISP_DM_NYC_Taxi.ipynb
 GitHub: https://github.com/ferociouslion555/data-mining-methodologies-ameya-mathew/tree/main/crisp-dm-nyc-taxi
 Medium article: <paste link>
 
 0:00 Introduction
-0:40 Business Understanding
-2:00 Data Understanding
-3:30 Data Preparation
-5:00 Modeling
-6:15 Evaluation
-7:45 Deployment demo
-9:30 Summary
+0:45 Business Understanding
+2:15 Data Understanding
+3:45 Data Preparation
+5:00 Modeling and ablation
+6:45 Evaluation
+8:30 Deployment
+10:15 Summary
 ```
