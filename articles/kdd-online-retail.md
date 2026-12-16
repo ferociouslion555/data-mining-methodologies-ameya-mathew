@@ -4,6 +4,8 @@
 
 *Code, notebooks, and artifacts: [github.com/ferociouslion555/data-mining-methodologies-ameya-mathew](https://github.com/ferociouslion555/data-mining-methodologies-ameya-mathew/tree/main/kdd-online-retail)*
 
+*▶ Video walkthrough (YouTube): [https://www.youtube.com/watch?v=qcxt4CgJ60o](https://www.youtube.com/watch?v=qcxt4CgJ60o) · Run it yourself: [Open in Colab](https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/kdd-online-retail/notebooks/KDD_Online_Retail.ipynb)*
+
 ---
 
 Fayyad, Piatetsky-Shapiro, and Smyth described Knowledge Discovery in Databases (KDD) in 1996 as the non-trivial process of identifying valid, novel, potentially useful, and ultimately understandable patterns in data. Their framing contains a distinction that is easy to lose: *data mining* is one step inside KDD, not the whole of it. The full process has five stages — Selection, Preprocessing, Transformation, Data Mining, and Interpretation/Evaluation — and loops back whenever interpretation reveals a problem upstream.
@@ -198,7 +200,7 @@ python kdd_selection.py && python kdd_preprocess.py && python kdd_transform.py &
 
 The complete analysis, including the second iteration and the stability check, is in one notebook: [open it in Colab](https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/kdd-online-retail/notebooks/KDD_Online_Retail.ipynb) and choose *Runtime → Run all*.
 
-*Video walkthrough: [YouTube link]*
+*Video walkthrough: [watch on YouTube](https://www.youtube.com/watch?v=qcxt4CgJ60o)*
 
 *Companion articles: [CRISP-DM on NYC taxi trip duration](#) · [SEMMA on student performance](#)*
 

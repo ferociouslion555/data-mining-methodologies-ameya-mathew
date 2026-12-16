@@ -39,8 +39,8 @@ Each project folder has the same layout:
 | Methodology | Medium article | Video walkthrough |
 |---|---|---|
 | CRISP-DM | [Medium](MEDIUM_CRISP_URL) · [source](articles/crisp-dm-nyc-taxi.md) | [YouTube](https://www.youtube.com/watch?v=P8jLDNBdcq8) |
-| SEMMA | [Medium](MEDIUM_SEMMA_URL) · [source](articles/semma-student-performance.md) | [YouTube](YOUTUBE_SEMMA_URL) |
-| KDD | [Medium](MEDIUM_KDD_URL) · [source](articles/kdd-online-retail.md) | [YouTube](YOUTUBE_KDD_URL) |
+| SEMMA | [Medium](MEDIUM_SEMMA_URL) · [source](articles/semma-student-performance.md) | [YouTube](https://www.youtube.com/watch?v=i13D2LYZAeI) |
+| KDD | [Medium](MEDIUM_KDD_URL) · [source](articles/kdd-online-retail.md) | [YouTube](https://www.youtube.com/watch?v=qcxt4CgJ60o) |
 
 The methodology comparison is in [`comparison/README.md`](comparison/README.md).
 

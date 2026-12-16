@@ -4,6 +4,8 @@
 
 *Code, notebooks, and artifacts: [github.com/ferociouslion555/data-mining-methodologies-ameya-mathew](https://github.com/ferociouslion555/data-mining-methodologies-ameya-mathew/tree/main/semma-student-performance)*
 
+*▶ Video walkthrough (YouTube): [https://www.youtube.com/watch?v=i13D2LYZAeI](https://www.youtube.com/watch?v=i13D2LYZAeI) · Run it yourself: [Open in Colab](https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/semma-student-performance/notebooks/SEMMA_Student_Performance.ipynb)*
+
 ---
 
 SAS Institute introduced SEMMA as the logical organization of its Enterprise Miner toolset. The acronym names five stages — **S**ample, **E**xplore, **M**odify, **M**odel, and **A**ssess — and each corresponds to a group of nodes in the Enterprise Miner interface. Unlike CRISP-DM, SEMMA has no business-understanding or deployment phase. It starts from data that has already been chosen and ends once a model has been assessed.
@@ -169,7 +171,7 @@ python semma_sample.py && python semma_explore.py && python semma_modify.py && p
 
 The complete analysis, including cross-validation, cut-off selection, bootstrap intervals, and subgroup checks, is in one notebook: [open it in Colab](https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/semma-student-performance/notebooks/SEMMA_Student_Performance.ipynb) and choose *Runtime → Run all*.
 
-*Video walkthrough: [YouTube link]*
+*Video walkthrough: [watch on YouTube](https://www.youtube.com/watch?v=i13D2LYZAeI)*
 
 *Companion articles: [CRISP-DM on NYC taxi trip duration](#) · [KDD on online retail transactions](#)*
 

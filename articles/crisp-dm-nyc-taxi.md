@@ -4,6 +4,8 @@
 
 *Code, notebooks, and every artifact referenced below: [github.com/ferociouslion555/data-mining-methodologies-ameya-mathew](https://github.com/ferociouslion555/data-mining-methodologies-ameya-mathew/tree/main/crisp-dm-nyc-taxi)*
 
+*▶ Video walkthrough (YouTube): [https://www.youtube.com/watch?v=P8jLDNBdcq8](https://www.youtube.com/watch?v=P8jLDNBdcq8) · Run it yourself: [Open in Colab](https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/crisp-dm-nyc-taxi/notebooks/CRISP_DM_NYC_Taxi.ipynb)*
+
 ---
 
 Most taxi trip-duration tutorials start with a CSV and end with a leaderboard score. That skips the two questions a real project has to answer: *who will use this prediction, and when is it good enough to ship?* The Cross-Industry Standard Process for Data Mining (CRISP-DM) forces both questions onto the page. This article walks through one complete CRISP-DM cycle on 200,000 New York City taxi trips, from the business problem to a FastAPI prediction service, and reports where the model fails as carefully as where it succeeds.

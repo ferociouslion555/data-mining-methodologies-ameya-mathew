@@ -5,8 +5,8 @@ The brief asks for a detailed code and artifact walkthrough video for each proje
 | # | Methodology | Script | Target length | YouTube link |
 |---|---|---|---|---|
 | 1 | CRISP-DM — NYC taxi | [`01_crisp_dm_walkthrough.md`](01_crisp_dm_walkthrough.md) | 10–11 min | [Watch on YouTube](https://www.youtube.com/watch?v=P8jLDNBdcq8) |
-| 2 | SEMMA — student performance | [`02_semma_walkthrough.md`](02_semma_walkthrough.md) | 9–10 min | *add after upload* |
-| 3 | KDD — online retail | [`03_kdd_walkthrough.md`](03_kdd_walkthrough.md) | 10 min | *add after upload* |
+| 2 | SEMMA — student performance | [`02_semma_walkthrough.md`](02_semma_walkthrough.md) | 9–10 min | [Watch on YouTube](https://www.youtube.com/watch?v=i13D2LYZAeI) |
+| 3 | KDD — online retail | [`03_kdd_walkthrough.md`](03_kdd_walkthrough.md) | 10 min | [Watch on YouTube](https://www.youtube.com/watch?v=qcxt4CgJ60o) |
 
 Each script gives timings, what to show on screen, narration, and a ready-to-paste YouTube description with chapter timestamps. The main screen for each video is the project's Colab notebook, so **nothing needs to run locally** except the optional live API demo in video 1.
 
