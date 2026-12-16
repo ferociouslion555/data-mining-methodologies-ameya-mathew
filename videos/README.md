@@ -4,7 +4,7 @@ The brief asks for a detailed code and artifact walkthrough video for each proje
 
 | # | Methodology | Script | Target length | YouTube link |
 |---|---|---|---|---|
-| 1 | CRISP-DM — NYC taxi | [`01_crisp_dm_walkthrough.md`](01_crisp_dm_walkthrough.md) | 10–11 min | *add after upload* |
+| 1 | CRISP-DM — NYC taxi | [`01_crisp_dm_walkthrough.md`](01_crisp_dm_walkthrough.md) | 10–11 min | [Watch on YouTube](https://www.youtube.com/watch?v=P8jLDNBdcq8) |
 | 2 | SEMMA — student performance | [`02_semma_walkthrough.md`](02_semma_walkthrough.md) | 9–10 min | *add after upload* |
 | 3 | KDD — online retail | [`03_kdd_walkthrough.md`](03_kdd_walkthrough.md) | 10 min | *add after upload* |
 

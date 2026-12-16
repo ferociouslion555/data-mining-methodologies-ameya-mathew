@@ -78,7 +78,7 @@ SEMMA (Sample, Explore, Modify, Model, Assess) on the UCI Student Performance da
 
 Colab notebook: https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/semma-student-performance/notebooks/SEMMA_Student_Performance.ipynb
 GitHub: https://github.com/ferociouslion555/data-mining-methodologies-ameya-mathew/tree/main/semma-student-performance
-Medium article: <paste link>
+Medium article: (link coming soon)
 
 0:00 Introduction
 1:00 Sample

@@ -219,7 +219,7 @@ python train_model.py
 uvicorn app:app --reload    # then open http://127.0.0.1:8000/docs
 ```
 
-*Video walkthrough: [YouTube link]*
+*Video walkthrough: [watch on YouTube](https://www.youtube.com/watch?v=P8jLDNBdcq8)*
 
 *This is the first of three articles applying CRISP-DM, SEMMA, and KDD to different datasets. The companion articles cover [SEMMA on student performance](#) and [KDD on online retail transactions](#).*
 

@@ -80,7 +80,7 @@ The KDD process (Fayyad et al., 1996) on the UCI Online Retail data: selection, 
 
 Colab notebook: https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/kdd-online-retail/notebooks/KDD_Online_Retail.ipynb
 GitHub: https://github.com/ferociouslion555/data-mining-methodologies-ameya-mathew/tree/main/kdd-online-retail
-Medium article: <paste link>
+Medium article: (link coming soon)
 
 0:00 Introduction
 1:00 Selection

@@ -100,7 +100,7 @@ CRISP-DM end to end on 200,000 NYC taxi trips: business understanding, data unde
 
 Colab notebook: https://colab.research.google.com/github/ferociouslion555/data-mining-methodologies-ameya-mathew/blob/main/crisp-dm-nyc-taxi/notebooks/CRISP_DM_NYC_Taxi.ipynb
 GitHub: https://github.com/ferociouslion555/data-mining-methodologies-ameya-mathew/tree/main/crisp-dm-nyc-taxi
-Medium article: <paste link>
+Medium article: (link coming soon)
 
 0:00 Introduction
 0:45 Business Understanding
