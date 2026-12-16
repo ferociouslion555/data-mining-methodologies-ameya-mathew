@@ -173,6 +173,6 @@ The complete analysis, including cross-validation, cut-off selection, bootstrap 
 
 *Video walkthrough: [watch on YouTube](https://www.youtube.com/watch?v=i13D2LYZAeI)*
 
-*Companion articles: [CRISP-DM on NYC taxi trip duration](#) · [KDD on online retail transactions](#)*
+*Companion articles: [CRISP-DM on NYC taxi trip duration](https://medium.com/@ameya.mathew/from-business-question-to-deployed-prototype-a-crisp-dm-walkthrough-on-nyc-taxi-trip-duration-3a08ab696c95) · [KDD on online retail transactions](https://medium.com/@ameya.mathew/from-541-909-transactions-to-actionable-knowledge-a-kdd-process-case-study-in-online-retail-3f9f4b89df99)*
 
 **Tags:** Data Science · SEMMA · Machine Learning · Education Data Mining · Python

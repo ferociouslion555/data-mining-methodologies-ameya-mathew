@@ -202,7 +202,7 @@ The complete analysis, including the second iteration and the stability check, i
 
 *Video walkthrough: [watch on YouTube](https://www.youtube.com/watch?v=qcxt4CgJ60o)*
 
-*Companion articles: [CRISP-DM on NYC taxi trip duration](#) · [SEMMA on student performance](#)*
+*Companion articles: [CRISP-DM on NYC taxi trip duration](https://medium.com/@ameya.mathew/from-business-question-to-deployed-prototype-a-crisp-dm-walkthrough-on-nyc-taxi-trip-duration-3a08ab696c95) · [SEMMA on student performance](https://medium.com/@ameya.mathew/sample-explore-modify-model-assess-predicting-student-outcomes-with-semma-484bf19cad54)*
 
 **Reference:** U. Fayyad, G. Piatetsky-Shapiro, and P. Smyth, "From data mining to knowledge discovery in databases," *AI Magazine*, vol. 17, no. 3, pp. 37–54, 1996.
 

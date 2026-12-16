@@ -223,6 +223,6 @@ uvicorn app:app --reload    # then open http://127.0.0.1:8000/docs
 
 *Video walkthrough: [watch on YouTube](https://www.youtube.com/watch?v=P8jLDNBdcq8)*
 
-*This is the first of three articles applying CRISP-DM, SEMMA, and KDD to different datasets. The companion articles cover [SEMMA on student performance](#) and [KDD on online retail transactions](#).*
+*This is the first of three articles applying CRISP-DM, SEMMA, and KDD to different datasets. The companion articles cover [SEMMA on student performance](https://medium.com/@ameya.mathew/sample-explore-modify-model-assess-predicting-student-outcomes-with-semma-484bf19cad54) and [KDD on online retail transactions](https://medium.com/@ameya.mathew/from-541-909-transactions-to-actionable-knowledge-a-kdd-process-case-study-in-online-retail-3f9f4b89df99).*
 
 **Tags:** Data Science · CRISP-DM · Machine Learning · MLOps · Python

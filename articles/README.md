@@ -2,9 +2,9 @@
 
 | Methodology | Article source | Medium link |
 |---|---|---|
-| CRISP-DM | [`crisp-dm-nyc-taxi.md`](crisp-dm-nyc-taxi.md) | *add after publishing* |
-| SEMMA | [`semma-student-performance.md`](semma-student-performance.md) | *add after publishing* |
-| KDD | [`kdd-online-retail.md`](kdd-online-retail.md) | *add after publishing* |
+| CRISP-DM | [`crisp-dm-nyc-taxi.md`](crisp-dm-nyc-taxi.md) | [Read on Medium](https://medium.com/@ameya.mathew/from-business-question-to-deployed-prototype-a-crisp-dm-walkthrough-on-nyc-taxi-trip-duration-3a08ab696c95) |
+| SEMMA | [`semma-student-performance.md`](semma-student-performance.md) | [Read on Medium](https://medium.com/@ameya.mathew/sample-explore-modify-model-assess-predicting-student-outcomes-with-semma-484bf19cad54) |
+| KDD | [`kdd-online-retail.md`](kdd-online-retail.md) | [Read on Medium](https://medium.com/@ameya.mathew/from-541-909-transactions-to-actionable-knowledge-a-kdd-process-case-study-in-online-retail-3f9f4b89df99) |
 
 `images/` contains every Markdown table as a PNG, named `<article>_tableN.png` in order of appearance. Medium does not render Markdown tables, so insert these images where the tables appear.
 
